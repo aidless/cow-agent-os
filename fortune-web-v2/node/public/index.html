@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F7F6F1">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://www.wanxiangapp.xyz/">
+<meta property="og:title" content="泰玄小站 · 历法、天文与传统文化学习工具">
+<meta property="og:description" content="二十四节气、干支历法、农历置闰与五术文化的知识工具站，附公历转农历与四柱查询。">
+<meta property="og:type" content="website">
+<title>泰玄小站 · 历法、天文与传统文化学习工具</title>
+<meta name="description" content="泰玄小站：二十四节气、干支历法、五术文化的知识工具站。附传统历数排盘演示，仅供文化参考。">
+<style>
+:root{--ink:#1A1A2E;--paper:#F7F6F1;--card:#FFFFFF;--muted:#8B8680;--acc:#B03A2E;--line:#E5E1D8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Songti SC","STSong","Noto Serif SC","SimSun",serif}
+.wrap{max-width:780px;margin:0 auto;padding:0 20px 64px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:18px 0;border-bottom:1px solid var(--line)}
+nav .logo{font-size:20px;letter-spacing:4px;font-weight:600}
+nav a{color:var(--ink);text-decoration:none;font-size:14px;margin-left:18px;opacity:.75}
+nav a:hover{opacity:1;color:var(--acc)}
+.hero{text-align:center;padding:56px 0 30px}
+.hero h1{font-size:34px;letter-spacing:10px;margin:0 0 12px;font-weight:600}
+.hero p{margin:0;color:var(--muted);font-size:15px}
+.hero .seal{display:inline-block;margin-bottom:18px;width:54px;height:54px;line-height:54px;border:2px solid var(--acc);color:var(--acc);border-radius:8px;font-size:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin:0 0 14px;display:block;text-decoration:none;color:inherit}
+.card h2{margin:0 0 6px;font-size:17px}
+.card p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.7}
+.card .tag{float:right;font-size:12px;color:var(--acc);border:1px solid var(--acc);border-radius:99px;padding:2px 10px}
+.sec-title{font-size:13px;color:var(--muted);letter-spacing:3px;margin:30px 0 12px}
+.term{background:var(--ink);color:var(--paper);border-radius:14px;padding:18px 20px;margin-bottom:14px;font-size:14px;line-height:1.9}
+.term b{color:#E8C15A}
+a.card:hover{border-color:var(--acc)}
+.foot{margin-top:34px;text-align:center;color:var(--muted);font-size:12px;line-height:2}
+@media (max-width:480px){.hero h1{font-size:26px;letter-spacing:6px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <span class="logo">泰玄小站</span>
+    <span>
+      <a href="/culture.html">历法知识</a>
+      <a href="/calendar.html">历法查询</a>
+      <a href="/tools.html">演示工作台</a>
+      <a href="/about.html">关于</a>
+    </span>
+  </nav>
+
+  <header class="hero">
+    <div class="seal">泰</div>
+    <h1>历法 · 天文 · 五术</h1>
+    <p>把中国传统历法与数术文化，当作一门可以被理解的知识</p>
+  </header>
+
+  <div class="term" id="term-now">正在计算当前节气区间…</div>
+
+  <div class="sec-title">知识板块</div>
+  <a class="card" href="/culture.html#jieqi"><span class="tag">24 项</span><h2>二十四节气</h2><p>定气法：太阳黄经每 15° 一节气。查每个节气的黄经定义与常见公历日期区间。</p></a>
+  <a class="card" href="/calendar.html"><span class="tag">工具</span><h2>公历 ⇄ 农历 · 干支查询</h2><p>输入任意日期，查农历、四柱、生肖与所在节气，并列出每一步推算的中间量。支持 1901—2099 年。</p></a>
+  <a class="card" href="/culture.html#jiazi"><span class="tag">60 位</span><h2>六十甲子与干支纪年</h2><p>十天干配十二地支，六十年一循环。输入公历年份，即时换算当年干支。</p></a>
+  <a class="card" href="/culture.html#leap"><span class="tag">规则</span><h2>农历为什么置闰</h2><p>阴阳合历的月度与回归年之差，如何通过十九年七闰与无中置闰法调和。</p></a>
+  <a class="card" href="/culture.html#wushu"><span class="tag">概览</span><h2>传统五术是什么</h2><p>山、医、命、相、卜——作为历史民俗与文献分类的知识介绍，不装神，不弄鬼。</p></a>
+
+  <div class="sec-title">动手板块</div>
+  <a class="card" href="/tools.html"><span class="tag">演示</span><h2>传统历数文化演示工作台</h2><p>四柱、奇门、六爻、梅花等排盘算法的公历化演示，展示历法推算过程本身，仅供文化学习与娱乐参考，不构成任何决策建议。</p></a>
+
+  <footer class="foot">
+    泰玄小站 · 个人学习的开源式知识工具<br>
+    演示内容基于传统文献整理，仅供文化参考 · 人生选择以理性为本<br>
+    <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">鲁ICP备2026039176号-1</a>
+  </footer>
+</div>
+<script>
+(function(){
+  var T=[["小寒",285,"01-05"],["大寒",300,"01-20"],["立春",315,"02-03"],["雨水",330,"02-18"],["惊蛰",345,"03-05"],["春分",0,"03-20"],["清明",15,"04-04"],["谷雨",30,"04-19"],["立夏",45,"05-05"],["小满",60,"05-20"],["芒种",75,"06-05"],["夏至",90,"06-21"],["小暑",105,"07-06"],["大暑",120,"07-22"],["立秋",135,"08-07"],["处暑",150,"08-23"],["白露",165,"09-07"],["秋分",180,"09-22"],["寒露",195,"10-08"],["霜降",210,"10-23"],["立冬",225,"11-07"],["小雪",240,"11-22"],["大雪",255,"12-06"],["冬至",270,"12-21"]];
+  var n=new Date(),md=("0"+(n.getMonth()+1)).slice(-2)+"-"+("0"+n.getDate()).slice(-2);
+  var cur=T[23],nxt=T[0];
+  for(var i=0;i<T.length;i++){if(T[i][2]<=md){cur=T[i];nxt=T[(i+1)%T.length];}}
+  if(md<cur[2]){var j=(T.indexOf(cur)+T.length-1)%T.length;cur=T[j];}
+  document.getElementById("term-now").innerHTML="当前节气：<b>"+cur[0]+"</b>（太阳黄经 "+cur[1]+"° 起，约 "+cur[2]+"）　下一个：<b>"+nxt[0]+"</b>（约 "+nxt[2]+"）<br>节气按定气法由太阳黄经决定，每年日期略有浮动，以当年官方历表为准。";
+})();
+</script>
+</body>
+</html>

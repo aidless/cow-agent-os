@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://www.wanxiangapp.xyz/tools.html">
+<meta property="og:title" content="演示工作台 · 泰玄小站">
+<meta property="og:description" content="四柱、九宫、卦象、牌阵的排布规则演示，展示推算过程，仅供文化学习参考。">
+<meta property="og:type" content="website">
+<title>演示工作台 · 泰玄小站</title>
+<meta name="description" content="泰玄小站 · 传统历数演示工作台：把四柱、九宫、卦象、牌阵的排布规则跑一遍，展示每一步推算过程，仅供文化学习参考。">
+<link rel="stylesheet" href="/css/design-system.css">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/components.css">
+<link rel="stylesheet" href="/css/auth.css">
+<link rel="stylesheet" href="/css/paywall.css">
+</head>
+<body>
+
+<div class="paper-texture"></div>
+
+<div class="wrap">
+
+  <!-- 顶部：左竖字 + 右印章 -->
+  <header class="hdr">
+    <div class="hdr-left">
+      <div class="hdr-vert">
+        <span>泰</span><span>玄</span><span>小</span><span>工</span><span>具</span>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <div class="hdr-seal">文<br>化</div>
+      <p class="hdr-sub">历法 · 天文 · 传统文化<br>排布规则 · 推算过程</p>
+      <p class="hdr-note"><a href="/" style="color:inherit;text-decoration:underline">首页</a> · <a href="/culture.html" style="color:inherit;text-decoration:underline">历法知识</a> · 仅供参考 理性为本</p>
+    </div>
+  </header>
+
+  <!-- 用户菜单 -->
+  <div class="user-menu" id="userMenu">
+    <button class="user-menu__login" id="loginBtn" onclick="txAuth.open()">登录</button>
+    <div class="user-menu__user" id="userInfoBtn" style="display:none" onclick="txUserCenter.toggleDropdown(event)">
+      <div class="user-menu__avatar" id="userAvatar">道</div>
+      <div class="user-menu__info">
+        <div class="user-menu__name" id="userName">道友</div>
+        <div class="user-menu__role" id="userRole">FREE</div>
+        <div class="user-menu__countdown" id="userCountdown"></div>
+      </div>
+    </div>
+    <div class="user-menu__dropdown" id="userDropdown">
+      <button class="user-menu__item" onclick="txUserCenter.open()">个人中心</button>
+      <div class="user-menu__divider"></div>
+      <button class="user-menu__item" onclick="txUserCenter.logout()">退出登录</button>
+    </div>
+  </div>
+
+  <!-- 示例入口 -->
+  <div class="demo-strip">
+    <span class="demo-tag">試</span>
+    <div class="demo-btns">
+      <button onclick="loadDemo('celebrity')">名人星盤</button>
+      <button onclick="loadDemo('bazi')">八字示例</button>
+      <button onclick="loadDemo('vedic')">吠陀示例</button>
+      <button onclick="loadDemo('tarot')">塔羅示例</button>
+    </div>
+  </div>
+
+  <!-- 功能导航 -->
+  <nav class="nav" id="mainNav">
+    <button class="nav-btn active" data-panel="vedic">吠陀占星</button>
+    <button class="nav-btn" data-panel="bazi">八字紫微</button>
+    <button class="nav-btn" data-panel="tarot">塔罗</button>
+    <button class="nav-btn" data-panel="liuyao">六爻问事</button>
+    <button class="nav-btn" data-panel="qimen">奇门遁甲</button>
+    <button class="nav-btn" data-panel="meihua">梅花易数</button>
+    <button class="nav-btn" data-panel="synastry">合盘分析</button>
+    <button class="nav-btn" data-panel="ai">智能问答</button>
+  </nav>
+
+  <!-- ══════ 吠陀占星 ══════ -->
+  <div class="panel active" id="panel-vedic">
+    <div class="form-card">
+      <h2 class="form-title"><span class="ico">吠</span>吠陀占星 · 输入生辰查询</h2>
+      <p class="form-hint">基于 True Chitra Ayanamsa，Swiss Ephemeris 天文核心</p>
+      <div class="form-grid">
+        <div class="form-group"><label>年份</label><input type="number" id="v-year" value="2000" min="1900" max="2100"></div>
+        <div class="form-group"><label>月份</label><input type="number" id="v-month" value="1" min="1" max="12"></div>
+        <div class="form-group"><label>日期</label><input type="number" id="v-day" value="1" min="1" max="31"></div>
+        <div class="form-group"><label>小时</label><input type="number" id="v-hour" value="12" min="0" max="23"></div>
+        <div class="form-group"><label>分钟</label><input type="number" id="v-minute" value="0" min="0" max="59"></div>
+      </div>
+      <div class="city-selector">
+        <div class="city-selector-label">出生城市（自动填入经纬度）</div>
+        <div class="city-search-row">
+          <input type="text" id="v-city" class="city-input" placeholder="输入城市名搜索" autocomplete="off">
+          <button type="button" class="city-clear" id="v-city-clear" title="清空">×</button>
+        </div>
+        <div class="city-dropdown" id="v-city-dropdown"></div>
+        <div class="city-quickpicks">
+          <button type="button" class="qp" data-city="北京">北京</button>
+          <button type="button" class="qp" data-city="上海">上海</button>
+          <button type="button" class="qp" data-city="杭州">杭州</button>
+          <button type="button" class="qp" data-city="深圳">深圳</button>
+          <button type="button" class="qp" data-city="泰安">泰安</button>
+          <button type="button" class="qp" data-city="青岛">青岛</button>
+          <button type="button" class="qp" data-city="成都">成都</button>
+          <button type="button" class="qp" data-city="武汉">武汉</button>
+          <button type="button" class="qp" data-city="西安">西安</button>
+          <button type="button" class="qp" data-city="东京">东京</button>
+        </div>
+      </div>
+      <details class="manual-coord" id="v-manual-coord">
+        <summary>手动输入经纬度（高级）</summary>
+        <div class="form-grid" style="margin-top:10px">
+          <div class="form-group"><label>纬度</label><input type="number" id="v-lat" value="36.19" step="0.0001"></div>
+          <div class="form-group"><label>经度</label><input type="number" id="v-lon" value="117.13" step="0.0001"></div>
+          <div class="form-group">
+            <label>时区</label>
+            <select id="v-tz">
+              <option value="Asia/Shanghai" selected>中国 (UTC+8)</option>
+              <option value="Asia/Kolkata">印度 (UTC+5:30)</option>
+              <option value="Asia/Tokyo">东京 (UTC+9)</option>
+              <option value="America/New_York">纽约 (UTC-5)</option>
+              <option value="America/Los_Angeles">洛杉矶 (UTC-8)</option>
+              <option value="Europe/London">伦敦 (UTC+0)</option>
+              <option value="Europe/Paris">巴黎 (UTC+1)</option>
+              <option value="Australia/Sydney">悉尼 (UTC+10)</option>
+            </select>
+          </div>
+        </div>
+      </details>
+      <button class="btn" id="btn-vedic" onclick="submitVedic()">排 盘</button>
+      <div class="quota-bar" data-quota="chart">额度: <strong>--</strong></div>
+    </div>
+    <div class="loading" id="loading-vedic">
+      <div class="loading-spin"></div>
+      <p class="loading-text">天文计算中...</p>
+    </div>
+    <div id="result-vedic"></div>
+  </div>
+
+  <!-- ══════ 八字紫微 ══════ -->
+  <div class="panel" id="panel-bazi">
+    <div class="form-card">
+      <h2 class="form-title"><span class="ico">历</span>八字紫微 · 输入生辰查询</h2>
+      <div class="form-grid">
+        <div class="form-group"><label>年份</label><input type="number" id="b-year" value="2000" min="1900" max="2100"></div>
+        <div class="form-group"><label>月份</label><input type="number" id="b-month" value="1" min="1" max="12"></div>
+        <div class="form-group"><label>日期</label><input type="number" id="b-day" value="1" min="1" max="31"></div>
+        <div class="form-group"><label>小时</label><input type="number" id="b-hour" value="12" min="0" max="23"></div>
+        <div class="form-group"><label>分钟</label><input type="number" id="b-minute" value="0" min="0" max="59"></div>
+        <div class="form-group"><label>性别</label><select id="b-gender"><option value="female">女</option><option value="male">男</option></select></div>
+        <div class="form-group"><label>历法</label><select id="b-lunar"><option value="false">阳历</option><option value="true">农历</option></select></div>
+      </div>
+      <button class="btn" id="btn-bazi" onclick="submitBazi()">排 盘</button>
+      <div class="quota-bar" data-quota="chart">额度: <strong>--</strong></div>
+    </div>
+    <div class="loading" id="loading-bazi"><div class="loading-spin"></div><p class="loading-text">正在排盘推演...</p></div>
+    <div id="result-bazi"></div>
+  </div>
+
+  <!-- ══════ 塔罗 ══════ -->
+  <div class="panel" id="panel-tarot">
+    <div class="form-card">
+      <h2 class="form-title"><span class="ico">塔</span>塔罗 · 选择牌阵</h2>
+      <div class="tarot-spread-select" id="tarot-spreads"></div>
+      <div class="form-group" style="margin-top:14px">
+        <label>心中默念你的问题（可选）</label>
+        <input type="text" id="tarot-question" placeholder="例如：我的事业发展方向是什么？" style="width:100%">
+      </div>
+      <button class="btn" id="btn-tarot" onclick="submitTarot()">抽 牌</button>
+      <p class="form-hint" style="margin-top:10px;font-size:12px">塔罗轻量计算 · 不消耗额度</p>
+    </div>
+    <div class="loading" id="loading-tarot"><div class="loading-spin"></div><p class="loading-text">正在洗牌抽牌...</p></div>
+    <div id="result-tarot"></div>
+  </div>
+
+  <!-- ══════ 六爻 ══════ -->
+  <div class="panel" id="panel-liuyao">
+    <div class="form-card">
+      <h2 class="form-title"><span class="ico">爻</span>六爻问事</h2>
+      <div class="form-group" style="margin-bottom:14px">
+        <label>心中默念你的问题</label>
+        <input type="text" id="liuyao-question" placeholder="输入你想问的事..." style="width:100%">
+      </div>
+      <button class="btn" id="btn-liuyao" onclick="submitLiuyao()">起 卦</button>
+      <p class="form-hint" style="margin-top:10px;font-size:12px">六爻轻量计算 · 不消耗额度</p>
+    </div>
+    <div class="loading" id="loading-liuyao"><div class="loading-spin"></div><p class="loading-text">正在掷铜钱起卦...</p></div>
+    <div id="result-liuyao"></div>
+  </div>
+
+  <!-- ══════ 合盘 ══════ -->
+  <div class="panel" id="panel-synastry">
+    <div class="dual-form">
+      <div class="form-card half">
+        <h2 class="form-title"><span class="ico">甲</span>第一个人</h2>
+        <div class="form-grid">
+          <div class="form-group"><label>年份</label><input type="number" id="sa-year" value="2000" min="1900" max="2100"></div>
+          <div class="form-group"><label>月份</label><input type="number" id="sa-month" value="1" min="1" max="12"></div>
+          <div class="form-group"><label>日期</label><input type="number" id="sa-day" value="1" min="1" max="31"></div>
+          <div class="form-group"><label>小时</label><input type="number" id="sa-hour" value="12" min="0" max="23"></div>
+          <div class="form-group"><label>分钟</label><input type="number" id="sa-minute" value="0" min="0" max="59"></div>
+          <div class="form-group"><label>性别</label><select id="sa-gender"><option value="female">女</option><option value="male">男</option></select></div>
+        </div>
+        <div class="city-selector-label">城市 A（自动填入经纬度）</div>
+        <div class="city-search-row">
+          <input type="text" id="sa-city" class="city-input" placeholder="输入城市名搜索" autocomplete="off">
+          <button type="button" class="city-clear" id="sa-city-clear" title="清空">×</button>
+        </div>
+        <div class="city-dropdown" id="sa-city-dropdown"></div>
+        <div class="city-quickpicks">
+          <button type="button" class="qp" data-target="sa" data-city="北京">北京</button>
+          <button type="button" class="qp" data-target="sa" data-city="上海">上海</button>
+          <button type="button" class="qp" data-target="sa" data-city="杭州">杭州</button>
+          <button type="button" class="qp" data-target="sa" data-city="泰安">泰安</button>
+          <button type="button" class="qp" data-target="sa" data-city="纽约">纽约</button>
+        </div>
+        <details class="manual-coord">
+          <summary>手动输入经纬度</summary>
+          <div class="form-grid" style="margin-top:10px">
+            <div class="form-group"><label>纬度</label><input type="number" id="sa-lat" value="36.19" step="0.0001"></div>
+            <div class="form-group"><label>经度</label><input type="number" id="sa-lon" value="117.13" step="0.0001"></div>
+            <div class="form-group"><label>时区</label><select id="sa-tz"><option value="Asia/Shanghai" selected>中国</option><option value="Asia/Kolkata">印度</option><option value="America/New_York">纽约</option><option value="Europe/London">伦敦</option></select></div>
+          </div>
+        </details>
+      </div>
+      <div class="form-card half">
+        <h2 class="form-title"><span class="ico">乙</span>第二个人</h2>
+        <div class="form-grid">
+          <div class="form-group"><label>年份</label><input type="number" id="sb-year" value="2000" min="1900" max="2100"></div>
+          <div class="form-group"><label>月份</label><input type="number" id="sb-month" value="1" min="1" max="12"></div>
+          <div class="form-group"><label>日期</label><input type="number" id="sb-day" value="1" min="1" max="31"></div>
+          <div class="form-group"><label>小时</label><input type="number" id="sb-hour" value="12" min="0" max="23"></div>
+          <div class="form-group"><label>分钟</label><input type="number" id="sb-minute" value="0" min="0" max="59"></div>
+          <div class="form-group"><label>性别</label><select id="sb-gender"><option value="male">男</option><option value="female">女</option></select></div>
+        </div>
+        <div class="city-selector">
+          <div class="city-selector-label">城市 B（自动填入经纬度）</div>
+          <div class="city-search-row">
+            <input type="text" id="sb-city" class="city-input" placeholder="输入城市名搜索" autocomplete="off">
+            <button type="button" class="city-clear" id="sb-city-clear" title="清空">×</button>
+          </div>
+          <div class="city-dropdown" id="sb-city-dropdown"></div>
+          <div class="city-quickpicks">
+            <button type="button" class="qp" data-target="sb" data-city="北京">北京</button>
+            <button type="button" class="qp" data-target="sb" data-city="上海">上海</button>
+            <button type="button" class="qp" data-target="sb" data-city="杭州">杭州</button>
+            <button type="button" class="qp" data-target="sb" data-city="成都">成都</button>
+            <button type="button" class="qp" data-target="sb" data-city="洛杉矶">洛杉矶</button>
+          </div>
+          <details class="manual-coord">
+            <summary>手动输入经纬度</summary>
+            <div class="form-grid" style="margin-top:10px">
+              <div class="form-group"><label>纬度</label><input type="number" id="sb-lat" value="36.19" step="0.0001"></div>
+              <div class="form-group"><label>经度</label><input type="number" id="sb-lon" value="117.13" step="0.0001"></div>
+              <div class="form-group"><label>时区</label><select id="sb-tz"><option value="Asia/Shanghai" selected>中国</option><option value="Asia/Kolkata">印度</option><option value="America/New_York">纽约</option><option value="Europe/London">伦敦</option></select></div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+    <div class="form-card" style="text-align:center">
+      <button class="btn" id="btn-synastry" onclick="submitSynastry()">合 盘</button>
+      <p class="form-hint" style="margin-top:10px">基于吠陀占星：Tara Vashya · Lagna 落宫 · DK 配偶指示星 · Dasha 同步（合盘 = 2 次查询）</p>
+      <div class="quota-bar" data-quota="chart">额度: <strong>--</strong></div>
+    </div>
+    <div class="loading" id="loading-synastry"><div class="loading-spin"></div><p class="loading-text">双方排盘中...</p></div>
+    <div id="result-synastry"></div>
+  </div>
+
+  <!-- ══════ AI 智能问答 ══════ -->
+  <div class="panel" id="panel-ai">
+    <div class="form-card">
+      <h2 class="form-title"><span class="ico">问</span>智能问答 · 知识分析</h2>
+      <p class="form-hint">基于 DeepSeek 大模型 + 传统文化知识库</p>
+      <div class="ai-upgrade-prompt" id="aiUpgradePrompt" style="display:none">
+        <span>升级 Pro · 无限次 AI 问答 + 查询</span>
+        <button onclick="txPaywall.open('ai')">立即升级</button>
+      </div>
+      <div class="ai-context-row">
+        <label class="ctx-toggle"><input type="checkbox" id="ai-ctx-bazi" checked> 八字</label>
+        <label class="ctx-toggle"><input type="checkbox" id="ai-ctx-vedic" checked> 吠陀</label>
+        <label class="ctx-toggle"><input type="checkbox" id="ai-ctx-tarot"> 塔罗</label>
+        <label class="ctx-toggle"><input type="checkbox" id="ai-ctx-liuyao"> 六爻</label>
+        <label class="ctx-toggle"><input type="checkbox" id="ai-ctx-synastry"> 合盘</label>
+        <button class="ctx-clear" onclick="aiClearSession()">清除对话</button>
+      </div>
+      <div id="ai-status" class="ai-status"></div>
+      <div id="ai-chat-box" class="ai-chat-box">
+        <div class="ai-welcome">
+          <h3>你好，我是泰玄小站的历法助手</h3>
+          <p>你可以问我：</p>
+          <div class="ai-suggestions">
+            <button onclick="aiQuickAsk('这个盘里的日柱是怎么推算出来的？')">日柱是怎么推算出来的？</button>
+            <button onclick="aiQuickAsk('干支纪月和公历月份怎么对应？')">干支纪月怎么对应公历？</button>
+            <button onclick="aiQuickAsk('农历为什么会有闰月？')">农历为什么会有闰月？</button>
+            <button onclick="aiQuickAsk('奇门九宫的排布规则是什么？')">九宫排布的规则是什么？</button>
+            <button onclick="aiQuickAsk('恒星黄道和回归黄道相差多少？')">恒星黄道与回归黄道差多少？</button>
+            <button onclick="aiQuickAsk('卦象是用什么规则生成的？')">卦象按什么规则生成？</button>
+          </div>
+          <div class="ai-mode-row">
+            <span class="ai-mode-label">分析维度:</span>
+            <button class="ai-mode-btn active" data-mode="auto" onclick="aiSetMode('auto',this)">智能</button>
+            <button class="ai-mode-btn" data-mode="career" onclick="aiSetMode('career',this)">职业</button>
+            <button class="ai-mode-btn" data-mode="love" onclick="aiSetMode('love',this)">感情</button>
+            <button class="ai-mode-btn" data-mode="wealth" onclick="aiSetMode('wealth',this)">财运</button>
+            <button class="ai-mode-btn" data-mode="health" onclick="aiSetMode('health',this)">健康</button>
+            <button class="ai-mode-btn" data-mode="timing" onclick="aiSetMode('timing',this)">时运</button>
+            <button class="ai-mode-btn" data-mode="dream" onclick="aiSetMode('dream',this)">梦境</button>
+          </div>
+        </div>
+      </div>
+      <div class="ai-input-row">
+        <textarea id="ai-input" placeholder="输入你的问题（Shift+Enter 换行，Enter 发送）" rows="2"></textarea>
+        <button class="ai-send" id="ai-send-btn" onclick="aiSend()">发 送</button>
+      </div>
+      <div class="quota-bar" data-quota="ai">AI 额度: <strong>--</strong></div>
+    </div>
+  </div>
+
+  <!-- ══════ 奇门遁甲 ══════ -->
+  <div class="panel" id="panel-qimen">
+    <div class="form-card">
+      <h2 class="form-title"><span class="ico">奇</span>奇门遁甲查询</h2>
+      <p class="form-hint">传统时空模型，输入出生时间与经度，查询九宫格天盘。</p>
+      <div class="form-grid">
+        <div class="form-group"><label>年份</label><input type="number" id="q-year" value="2000" min="1900" max="2100"></div>
+        <div class="form-group"><label>月份</label><input type="number" id="q-month" value="1" min="1" max="12"></div>
+        <div class="form-group"><label>日期</label><input type="number" id="q-day" value="1" min="1" max="31"></div>
+        <div class="form-group"><label>小时</label><input type="number" id="q-hour" value="12" min="0" max="23"></div>
+        <div class="form-group"><label>分钟</label><input type="number" id="q-minute" value="0" min="0" max="59"></div>
+        <div class="form-group"><label>经度</label><input type="number" id="q-lon" value="116.4" step="0.1"></div>
+      </div>
+      <button class="btn" onclick="submitQimen()">排 盘</button>
+    </div>
+    <div class="loading" id="loading-qimen"><div class="loading-spin"></div><p class="loading-text">奇门起局中...</p></div>
+    <div id="result-qimen"></div>
+  </div>
+
+  <!-- ══════ 梅花易数 ══════ -->
+  <div class="panel" id="panel-meihua">
+    <div class="form-card">
+      <h2 class="form-title"><span class="ico">梅</span>梅花易数起卦</h2>
+      <p class="form-hint">报数起卦，心念所至。输入三个数字（1-999），留空则随机起卦。</p>
+      <div class="form-grid">
+        <div class="form-group"><label>第一个数</label><input type="number" id="m-n1" value="" min="0" max="999" placeholder="留空随机"></div>
+        <div class="form-group"><label>第二个数</label><input type="number" id="m-n2" value="" min="0" max="999" placeholder="留空随机"></div>
+        <div class="form-group"><label>第三个数</label><input type="number" id="m-n3" value="" min="0" max="999" placeholder="留空随机"></div>
+      </div>
+      <button class="btn" onclick="submitMeihua()">起 卦</button>
+    </div>
+    <div class="loading" id="loading-meihua"><div class="loading-spin"></div><p class="loading-text">起卦中...</p></div>
+    <div id="result-meihua"></div>
+  </div>
+
+  <footer class="footer">
+    <p>泰玄小站 · 传统历数演示工作台 v2.1</p>
+    <p>仅供参考 · 人生选择以理性为本</p>
+    <p class="disclaimer">本站内容仅供学习参考，不构成任何决策建议。</p>
+    <p class="icp"><a href="/about.html" style="color:inherit">关于泰玄小站</a> · <a href="/privacy.html" style="color:inherit">隐私政策</a> · 联系：17353895263@163.com</p>
+  </footer>
+</div>
+
+<!-- Toast 容器 -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- WeChat JS-SDK -->
+<script src="https://res.wx.qq.com/open/js/jweixin-1.6.0.js"></script>
+<script>
+  (function() {
+    if (typeof wx !== 'undefined' && wx.miniProgram) {
+      var token = new URLSearchParams(location.search).get('wx_token');
+      if (token) {
+        localStorage.setItem('token', token);
+        history.replaceState(null, '', location.pathname);
+      }
+    }
+  })();
+</script>
+
+<script src="/js/cities.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/paywall.js"></script>
+<script src="/js/user-center.js"></script>
+<script src="/js/app.js"></script>
+<script src="/js/qimen.js"></script>
+
+<!-- 新手引导 -->
+<div class="guide-overlay hidden" id="guideOverlay">
+  <div class="guide-card">
+    <div class="guide-seal">歡迎</div>
+    <h2>欢迎来到演示工作台</h2>
+    <p>八个演示模块 · 展示推算过程</p>
+    <div class="guide-steps">
+      <div class="guide-step">一、选择功能（上方导航切换）</div>
+      <div class="guide-step">二、输入生辰 · 或点示例体验</div>
+      <div class="guide-step">三、查看排布结果 + 逐条推算说明</div>
+    </div>
+    <button class="btn" onclick="closeGuide()">开始探索</button>
+    <button class="guide-skip" onclick="closeGuide()">跳过</button>
+  </div>
+</div>
+<script> if(!localStorage.getItem('guide_seen')) document.getElementById('guideOverlay').classList.remove('hidden'); </script>
+
+</body>
+</html>

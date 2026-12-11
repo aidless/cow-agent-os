@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://www.wanxiangapp.xyz/culture.html">
+<meta property="og:title" content="历法知识 · 泰玄小站">
+<meta property="og:description" content="节气黄经表、六十甲子与干支换算、农历置闰规则、五术文化概览。">
+<meta property="og:type" content="website">
+<title>历法知识 · 泰玄小站</title>
+<meta name="description" content="二十四节气黄经表、六十甲子与干支纪年换算、农历置闰规则、五术文化概览。">
+<style>
+:root{--ink:#1A1A2E;--paper:#F7F6F1;--card:#FFFFFF;--muted:#8B8680;--acc:#B03A2E;--line:#E5E1D8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Songti SC","STSong","Noto Serif SC","SimSun",serif}
+.wrap{max-width:820px;margin:0 auto;padding:0 20px 64px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:18px 0;border-bottom:1px solid var(--line)}
+nav .logo{font-size:20px;letter-spacing:4px;font-weight:600;text-decoration:none;color:inherit}
+nav a{color:var(--ink);text-decoration:none;font-size:14px;margin-left:18px;opacity:.75}
+nav a:hover{opacity:1;color:var(--acc)}
+h1{font-size:26px;letter-spacing:6px;margin:36px 0 6px}
+h2{font-size:19px;margin:40px 0 10px;border-left:4px solid var(--acc);padding-left:10px}
+.lead{color:var(--muted);font-size:14px;margin:0 0 8px;line-height:1.8}
+p.txt{font-size:14.5px;line-height:2;margin:10px 0}
+table{width:100%;border-collapse:collapse;background:var(--card);font-size:13.5px}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:center}
+th{background:var(--ink);color:var(--paper);font-weight:500}
+tr:nth-child(even) td{background:#FBFAF6}
+.grid60{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.gz{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 4px;text-align:center;font-size:14px}
+.gz small{display:block;color:var(--muted);font-size:10.5px}
+.calc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}
+.calc input{font:inherit;padding:8px 10px;width:130px;border:1px solid var(--line);border-radius:8px}
+.calc button{font:inherit;padding:8px 18px;border:none;border-radius:8px;background:var(--acc);color:#fff;cursor:pointer}
+.calc .out{margin-top:10px;font-size:16px;min-height:24px}
+.note{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.8}
+@media (max-width:560px){.grid60{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="logo" href="/">泰玄小站</a>
+    <span>
+      <a href="#jieqi">节气</a><a href="#jiazi">干支</a><a href="/calendar.html">查询</a><a href="#leap">置闰</a><a href="#wushu">五术</a><a href="/tools.html">演示台</a>
+    </span>
+  </nav>
+
+  <h1>历法知识库</h1>
+  <p class="lead">数据为定气法通用值；具体年份的交节时刻与闰月以当年官方历表（紫金山天文台《中国天文年历》）为准。</p>
+
+  <h2 id="jieqi">二十四节气 · 黄经表</h2>
+  <p class="txt">地球绕太阳一周 360°，古人把这段轨道按每 15° 切一格，共 24 格，即二十四节气。其中"气"（如雨水、春分）与"中"（如惊蛰、清明）交替排列，农历月份以"中气"为骨干——这正是下一节"置闰"的关键。</p>
+  <table id="jq-table"><thead><tr><th>#</th><th>节气</th><th>太阳黄经</th><th>常见公历日期</th><th>季节</th></tr></thead><tbody></tbody></table>
+  <div class="note">日期为通用近似值（前后浮动 1–2 天），因回归年长度并非整数天。</div>
+
+  <h2 id="jiazi">六十甲子与干支纪年</h2>
+  <p class="txt">十天干（甲乙丙丁戊己庚辛壬癸）与十二地支（子丑寅卯辰巳午未申酉戌亥）按序两两相配，最小公倍数 60，成一循环。1984 年为甲子年，是最近的换算锚点。</p>
+  <div class="calc">
+    <input id="yr" type="number" value="2026" min="1900" max="2100"> <button onclick="gx()">查干支</button>
+    <div class="out" id="gout"></div>
+  </div>
+  <div class="grid60" id="jz60"></div>
+
+  <h2 id="leap">农历为什么置闰</h2>
+  <p class="txt">十二个朔望月约 354 天，比一个回归年（约 365.24 天）短 11 天余。不补的话，几年后正月就会跑到夏天。农历的补丁是<b>闰月</b>：以"中气"定月——每个农历月应含一个中气，哪个月份碰不到中气（"无中之气"），就把它定为上个月的闰月。由于朔望月与中气间隔的错位在 19 年里恰好累计出约 7 个空档，故有"<b>十九年七闰</b>"的粗略周期。闰月会让生日在公历上"跳"整月，这也是某些年份闰五月、闰四月交替的原因。</p>
+
+  <h2 id="wushu">传统五术是什么</h2>
+  <p class="txt">"山、医、命、相、卜"是后世对传统数术文化的分类：<b>山</b>为养生修身的实践（导引、辟谷等）；<b>医</b>即中医中药体系；<b>命</b>是以历法排算为基础的历史模型（四柱、紫微等）；<b>相</b>是观察归纳的学问（堪舆、形相）；<b>卜</b>是起例推演的占筮形式（六爻、奇门、梅花等）。它们与古代天文、历算交错共生，属于民俗与思想史的研究对象——本站以知识介绍与算法演示为限，其历史占卜用途不构成任何决策建议。</p>
+
+  <p class="note" style="margin-top:36px;text-align:center">泰玄小站 · 仅供文化学习与研究参考 · <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">鲁ICP备2026039176号-1</a></p>
+</div>
+<script>
+var T=[["小寒",285,"1月5日前后","冬"],["大寒",300,"1月20日前后","冬"],["立春",315,"2月4日前后","春"],["雨水",330,"2月19日前后","春"],["惊蛰",345,"3月5日前后","春"],["春分",0,"3月20日前后","春"],["清明",15,"4月4日前后","春"],["谷雨",30,"4月20日前后","春"],["立夏",45,"5月5日前后","夏"],["小满",60,"5月21日前后","夏"],["芒种",75,"6月6日前后","夏"],["夏至",90,"6月21日前后","夏"],["小暑",105,"7月7日前后","夏"],["大暑",120,"7月22日前后","夏"],["立秋",135,"8月7日前后","秋"],["处暑",150,"8月23日前后","秋"],["白露",165,"9月7日前后","秋"],["秋分",180,"9月23日前后","秋"],["寒露",195,"10月8日前后","秋"],["霜降",210,"10月23日前后","秋"],["立冬",225,"11月7日前后","冬"],["小雪",240,"11月22日前后","冬"],["大雪",255,"12月7日前后","冬"],["冬至",270,"12月21日前后","冬"]];
+var tb=document.querySelector("#jq-table tbody");
+T.forEach(function(x,i){tb.insertAdjacentHTML("beforeend","<tr><td>"+(i+1)+"</td><td>"+x[0]+"</td><td>"+x[1]+"°</td><td>"+x[2]+"</td><td>"+x[3]+"</td></tr>")});
+var S="甲乙丙丁戊己庚辛壬癸",B="子丑寅卯辰巳午未申酉戌亥",list=[];
+for(var i=0;i<60;i++)list.push(S[i%10]+B[i%12]);
+var g=document.getElementById("jz60");
+list.forEach(function(x,i){g.insertAdjacentHTML("beforeend","<div class=\"gz\">"+x+"<small>第"+(i+1)+"位</small></div>")});
+function gx(){
+  var y=parseInt(document.getElementById("yr").value,10);
+  if(!(y>=1900&&y<=2100)){document.getElementById("gout").textContent="请输入 1900–2100 之间的年份";return}
+  var idx=((y-1984)%60+60)%60;
+  document.getElementById("gout").innerHTML="公历 "+y+" 年 = <b>"+list[idx]+"</b>年（六十甲子第 "+(idx+1)+" 位，生肖"+ "鼠牛虎兔龙蛇马羊猴鸡狗猪"[((y-4)%12+12)%12] + "）";
+}
+gx();
+</script>
+</body>
+</html>

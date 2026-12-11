@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F7F6F1">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://www.wanxiangapp.xyz/about.html">
+<meta property="og:title" content="关于泰玄小站 · 历法与传统文化学习工具">
+<meta property="og:description" content="本站定位、数据来源、演示模块说明与免责声明。">
+<meta property="og:type" content="website">
+<title>关于泰玄小站 · 历法与传统文化学习工具</title>
+<meta name="description" content="泰玄小站是一个历法与传统文化学习工具站：二十四节气、干支历法、置闰规则的知识整理，附传统历数排布的公开算法演示。">
+<style>
+:root{--ink:#1A1A2E;--paper:#F7F6F1;--card:#FFFFFF;--muted:#8B8680;--acc:#B03A2E;--line:#E5E1D8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Songti SC","STSong","Noto Serif SC","SimSun",serif}
+.wrap{max-width:780px;margin:0 auto;padding:0 20px 64px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:18px 0;border-bottom:1px solid var(--line)}
+nav .logo{font-size:20px;letter-spacing:4px;font-weight:600;text-decoration:none;color:var(--ink)}
+nav a{color:var(--ink);text-decoration:none;font-size:14px;margin-left:18px;opacity:.75}
+nav a:hover{opacity:1;color:var(--acc)}
+h1{font-size:28px;letter-spacing:6px;margin:44px 0 10px;font-weight:600}
+.sub{color:var(--muted);font-size:14px;margin:0 0 28px}
+h2{font-size:15px;letter-spacing:2px;margin:34px 0 10px;color:var(--acc)}
+p,li{font-size:14.5px;line-height:2;margin:0 0 10px}
+ul{padding-left:20px;margin:0}
+li b{font-weight:600}
+.note{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:10px;padding:16px 18px;margin:18px 0}
+a.inl{color:var(--acc)}
+.foot{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:12px;line-height:2}
+.foot a{color:var(--muted)}
+@media (max-width:480px){h1{font-size:22px;letter-spacing:3px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="logo" href="/">泰玄小站</a>
+    <span>
+      <a href="/culture.html">历法知识</a>
+      <a href="/calendar.html">历法查询</a>
+      <a href="/tools.html">演示工作台</a>
+      <a href="/about.html">关于</a>
+    </span>
+  </nav>
+
+  <h1>关于泰玄小站</h1>
+  <p class="sub">一个人的历法与传统文化学习工具站</p>
+
+  <p>这个站的本职是<b>知识与查询</b>：二十四节气怎么定、干支怎么纪年纪月纪日、农历为什么要置闰、五术分别指什么。这些内容都有确定的天文与文献依据，可以直接核对。
+  所谓"演示工作台"是二级入口，把传统历数里那些<b>可复算的排布规则</b>（月建、节气分月、干支循环、九宫排布、卦象生成）跑一遍给人看，看的是"这一步是怎么算出来的"，不是结论本身。</p>
+
+  <div class="note">
+    <b>边界说清楚：</b>本站不作吉凶判断，不给决策建议，不做运势预测，也不提供化解、择日改运一类服务。凡涉及"命""运"的界面文字，都是传统文献术语的演示性用法，属于文化样本，不是对现实的预测。
+  </div>
+
+  <h2>数据来源</h2>
+  <ul>
+    <li><b>节气与交节时刻</b>：定气法，太阳视黄经每 15° 为一节气。站内给出通用值，具体年份以中国科学院紫金山天文台《中国天文年历》为准。</li>
+    <li><b>置闰与农历月序</b>：无中气置闰法、十九年七闰的通行规则，节气与朔望由天文算法（Jean Meeus《Astronomical Algorithms》）计算。</li>
+    <li><b>星历与岁差</b>：Swiss Ephemeris 开源星历库，吠陀历法部分使用 True Chitra Ayanamsa 岁差模型。</li>
+    <li><b>干支与六十甲子</b>：连续纪日、纪年循环，锚点 1984 年为甲子年，纯同余运算，可逐位验算。</li>
+    <li><b>术语与体例</b>：《节气表》《协纪辨方书》等公开文献与现代历书整理，不引入未公开材料。</li>
+  </ul>
+
+  <h2>演示工作台里跑了什么</h2>
+  <ul>
+    <li><b>四柱历数</b>：由公历日期换算干支纪年、纪月、纪日、纪时，展示排盘每一步的推导过程。</li>
+    <li><b>吠陀历法对照</b>：同一时刻的恒星黄道位置换算，说明回归黄道与恒星黄道相差多少、差从哪来。</li>
+    <li><b>九宫与卦象生成</b>：奇门拆补法、梅花报数起卦、六爻铜钱成卦——按公开规则生成盘面并列出中间量，随机过程可复现。</li>
+    <li><b>牌阵抽样</b>：78 张牌的重排与抽取，作为西方民俗文化样本呈现。</li>
+    <li><b>历数问答</b>：接入大模型（DeepSeek）就上述排布结果做文化背景说明，输出为学习性叙述，不构成判断。</li>
+  </ul>
+
+  <h2>技术栈</h2>
+  <p>服务端 Node.js + SQLite（WAL），前端为无框架静态页；账号口令 bcrypt 哈希存储；全站 HTTPS。域名 wanxiangapp.xyz 已完成 ICP 备案。微信侧另有同名小程序「万象」，功能范围与本站的演示部分对应。</p>
+
+  <h2>免责声明</h2>
+  <p>本站内容仅供文化学习、研究与娱乐参考，不构成医疗、投资、婚姻、职业等任何决策建议。算法基于公开文献与开源天文库，可能存在误差，欢迎指正。历史算法文本中的吉凶宜忌表述属于古代观念记录，不代表本站立场。</p>
+
+  <h2>联系</h2>
+  <p>邮箱：<a class="inl" href="mailto:17353895263@163.com">17353895263@163.com</a> · <a class="inl" href="/privacy.html">隐私政策</a></p>
+
+  <footer class="foot">
+    泰玄小站 · 历法与传统文化学习工具<br>
+    <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">鲁ICP备2026039176号-1</a> · 仅供文化参考，人生选择以理性为本
+  </footer>
+</div>
+</body>
+</html>

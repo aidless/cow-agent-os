@@ -1,0 +1,194 @@
+/* ════════════════════════════════════════════════════════════════
+ * 万象 · 付费墙弹窗样式 v4.0
+ * 微信小程序原生风 · 简洁卡片
+ * ════════════════════════════════════════════════════════════════ */
+
+.paywall-modal .modal {
+  max-width: 560px;
+  padding: 24px;
+}
+
+.paywall-hero {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.paywall-hero__icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+}
+
+.paywall-hero__title {
+  font-size: var(--text-2xl);
+  font-weight: var(--fw-semibold);
+  color: var(--color-text);
+  margin-bottom: 8px;
+}
+
+.paywall-hero__sub {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.paywall-benefits {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.paywall-benefit {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+}
+
+.paywall-benefit__icon {
+  font-size: var(--text-xl);
+  flex-shrink: 0;
+}
+
+.paywall-benefit__text {
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  line-height: 1.5;
+}
+
+.paywall-benefit__text strong {
+  display: block;
+  color: var(--color-gold);
+  margin-bottom: 2px;
+  font-weight: var(--fw-semibold);
+}
+
+.paywall-plans {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.paywall-plan {
+  position: relative;
+  padding: 20px 16px;
+  background: var(--color-bg-input);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  text-align: center;
+  transition: all var(--duration-base) var(--ease-out);
+}
+
+.paywall-plan:hover {
+  border-color: var(--color-gold);
+}
+
+.paywall-plan.is-selected {
+  border-color: var(--color-gold);
+  background: var(--color-gold-bg);
+}
+
+.paywall-plan__name {
+  font-size: var(--text-base);
+  color: var(--color-text);
+  margin-bottom: 8px;
+  font-weight: var(--fw-medium);
+}
+
+.paywall-plan__price {
+  font-size: var(--text-3xl);
+  color: var(--color-gold);
+  font-weight: var(--fw-bold);
+  line-height: 1;
+}
+
+.paywall-plan__price small {
+  font-size: var(--text-base);
+  color: var(--color-text-secondary);
+  font-weight: normal;
+}
+
+.paywall-plan__per {
+  margin-top: 4px;
+  font-size: var(--text-xs);
+  color: var(--color-text-mute);
+}
+
+.paywall-plan__ribbon {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  padding: 4px 12px;
+  background: var(--color-purple);
+  color: #FFF;
+  font-size: var(--text-xs);
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.paywall-trial {
+  text-align: center;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-line);
+}
+
+.paywall-trial a {
+  color: var(--color-gold);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 4px;
+}
+
+/* 支付二维码 Mock 区域 */
+.paywall-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px;
+  background: var(--color-bg-input);
+  border: 1px dashed var(--color-gold);
+  border-radius: var(--radius-md);
+  margin-bottom: 16px;
+}
+
+.paywall-qr__placeholder {
+  width: 160px;
+  height: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-bg-card);
+  color: var(--color-text);
+  font-size: var(--text-xs);
+  border-radius: var(--radius-sm);
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+}
+
+.paywall-qr__hint {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.paywall-qr__hint strong {
+  color: var(--color-gold);
+}
+
+/* 平板及以上：双列 */
+@media (min-width: 600px) {
+  .paywall-benefits {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .paywall-plans {
+    grid-template-columns: 1fr 1fr;
+  }
+}

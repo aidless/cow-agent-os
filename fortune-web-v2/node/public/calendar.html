@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F7F6F1">
+<title>历法查询 · 公历转农历与干支四柱 | 泰玄小站</title>
+<meta name="description" content="输入任意公历日期，查出对应的农历日期、年柱月柱日柱时柱、生肖与所在节气，并展示每一步推算过程（儒略日、同余、节气分月）。支持区间见页面标注。">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://www.wanxiangapp.xyz/calendar.html">
+<meta property="og:title" content="历法查询 · 泰玄小站">
+<meta property="og:description" content="公历 → 农历 / 干支四柱 / 生肖 / 节气，附可复算的推算过程。">
+<meta property="og:type" content="website">
+<style>
+:root{--ink:#1A1A2E;--paper:#F7F6F1;--card:#FFFFFF;--muted:#8B8680;--acc:#B03A2E;--line:#E5E1D8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Songti SC","STSong","Noto Serif SC","SimSun",serif}
+.wrap{max-width:820px;margin:0 auto;padding:0 20px 64px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:18px 0;border-bottom:1px solid var(--line)}
+nav .logo{font-size:20px;letter-spacing:4px;font-weight:600;text-decoration:none;color:inherit}
+nav a{color:var(--ink);text-decoration:none;font-size:14px;margin-left:16px;opacity:.75}
+nav a:hover{opacity:1;color:var(--acc)}
+h1{font-size:26px;letter-spacing:6px;margin:34px 0 6px}
+.lead{color:var(--muted);font-size:14px;margin:0 0 18px;line-height:1.8}
+.calc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:14px 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+label{font-size:13.5px;color:var(--muted)}
+input[type=date],select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);min-width:150px}
+button.go{font:inherit;padding:9px 22px;border:none;border-radius:8px;background:var(--acc);color:#fff;cursor:pointer;letter-spacing:2px}
+button.mini{font:inherit;padding:6px 12px;border:1px solid var(--line);border-radius:99px;background:#fff;color:var(--ink);cursor:pointer;font-size:13px}
+button.mini:hover{border-color:var(--acc);color:var(--acc)}
+.out{margin-top:16px}
+.banner{background:var(--ink);color:var(--paper);border-radius:12px;padding:16px 18px;font-size:14px;line-height:1.9;margin-bottom:14px}
+.banner b{color:#E8C15A}
+.pillars{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.pil{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 8px;text-align:center}
+.pil .lab{font-size:12px;color:var(--muted);letter-spacing:2px}
+.pil .gz{font-size:26px;letter-spacing:4px;margin:6px 0 2px}
+.pil .sub{font-size:12px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cell{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.cell .k{font-size:12px;color:var(--muted);letter-spacing:2px}
+.cell .v{font-size:17px;margin-top:5px;line-height:1.6}
+.err{background:#FBEDEB;border:1px solid #E8C0B8;color:#8C2B20;border-radius:10px;padding:12px 14px;font-size:14px;margin-top:14px}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:14px 0}
+summary{cursor:pointer;font-size:14px;letter-spacing:1px}
+ol.proc{margin:12px 0 2px;padding-left:22px;font-size:13.5px;line-height:2;color:#3B3B4E}
+.note{font-size:12.5px;color:var(--muted);line-height:1.9;margin-top:10px}
+h2{font-size:17px;margin:30px 0 8px;border-left:4px solid var(--acc);padding-left:10px}
+.foot{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:12px;line-height:2}
+@media (max-width:560px){.pillars{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}h1{font-size:21px;letter-spacing:3px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="logo" href="/">泰玄小站</a>
+    <span>
+      <a href="/culture.html">历法知识</a>
+      <a href="/calendar.html">历法查询</a>
+      <a href="/tools.html">演示台</a>
+      <a href="/about.html">关于</a>
+    </span>
+  </nav>
+
+  <h1>公历 ⇄ 农历 · 干支查询</h1>
+  <p class="lead">输入一个公历日期（可带时辰），得到农历日期、四柱干支、生肖与所在节气。每一步的中间量都列在下面，可以逐条核对；可用区间：<b id="range">加载中…</b>。</p>
+
+  <div class="calc">
+    <div class="row">
+      <label>公历日期 <input type="date" id="qdate"></label>
+      <label>时辰 <select id="qhour">
+        <option value="">不详（只排三柱）</option>
+        <option value="0:30">子时 · 早子 00:00–01:00</option>
+        <option value="2:00">丑时 01:00–03:00</option>
+        <option value="4:00">寅时 03:00–05:00</option>
+        <option value="6:00">卯时 05:00–07:00</option>
+        <option value="8:00">辰时 07:00–09:00</option>
+        <option value="10:00">巳时 09:00–11:00</option>
+        <option value="12:00">午时 11:00–13:00</option>
+        <option value="14:00">未时 13:00–15:00</option>
+        <option value="16:00">申时 15:00–17:00</option>
+        <option value="18:00">酉时 17:00–19:00</option>
+        <option value="20:00">戌时 19:00–21:00</option>
+        <option value="22:00">亥时 21:00–23:00</option>
+        <option value="23:30">子时 · 夜子 23:00–24:00</option>
+      </select></label>
+      <button class="go" onclick="run()">查</button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="mini" onclick="preset('today')">今天</button>
+      <button class="mini" onclick="preset('lichun')">今年立春</button>
+      <button class="mini" onclick="preset('spring')">今年春节</button>
+      <button class="mini" onclick="preset('leap')">最近闰月年</button>
+    </div>
+  </div>
+
+  <div id="result" class="out"></div>
+
+  <h2>这套换算是怎么做的</h2>
+  <p class="lead" style="margin-bottom:6px">三条确定性规则，没有查"吉凶"，只有查表与同余：</p>
+  <ol class="proc" style="list-style:decimal">
+    <li><b>农历</b>：每年存一条记录——正月初一落在公历哪天、闰哪个月、13 个月各是 29 还是 30 天。给定日期换成儒略日后，找到所属农历年，再按月长逐段减去，落到第几个月第几天。</li>
+    <li><b>干支</b>：日柱 = (儒略日 + 49) mod 60，连续纪日不断线；年柱以立春为界换年；月柱以十二「节」分月（小寒、立春、惊蛰……），月干由年干按五虎遁推出；时柱按五鼠遁，夜子时（23 点后）起用次日日干。</li>
+    <li><b>节气</b>：24 节气按定气法（太阳黄经每 15° 一气）预先算出日期与时辰存表，查询时只比较大小。</li>
+  </ol>
+  <p class="note">边界说明：① 交节当天按日界归属新节气，精确到分钟的交节时刻请查《中国天文年历》；② 时辰按北京时间的钟表时刻，不做真太阳时（经度）校正，出生在时辰交界附近者尤需注意；③ 数据由开源天文算法（lunar-javascript，MIT）生成，本站不改动其历算结论；④ 本页只回答"哪天是什么"，不涉及任何吉凶判断或决策建议。</p>
+
+  <footer class="foot">
+    泰玄小站 · 历法与传统文化学习工具<br>
+    <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">鲁ICP备2026039176号-1</a> · 仅供文化学习参考
+  </footer>
+</div>
+
+<script src="/js/calendar-data.js"></script>
+<script src="/js/calendar-core.js"></script>
+<script>
+(function(){
+  var WEEK=['日','一','二','三','四','五','六'];
+  function pad(n){return (n<10?'0':'')+n}
+  function todayYmd(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+  var el=document.getElementById('qdate');
+  el.value=todayYmd();
+  try{ var rg=CalendarCore.range; el.min=rg.minText; el.max=rg.maxText; document.getElementById('range').textContent=rg.minText.replace(/-/g,' / ')+' 至 '+rg.maxText.replace(/-/g,' / '); }catch(e){}
+
+  window.preset=function(kind){
+    var y=new Date().getFullYear();
+    if(kind==='today'){el.value=todayYmd();return run()}
+    try{
+      if(kind==='lichun'){var t=CalendarCore.query(y,3,1); }
+      var data=window.CALENDAR_DATA, A=data.alphabet;
+      function term(y,i){var k=(y-data.from)*data.termChars+i*2;return {m:Math.floor(i/2)+1,d:A.indexOf(data.terms[k]),h:A.indexOf(data.terms[k+1])}}
+      if(kind==='lichun'){var t2=term(y,2);el.value=y+'-'+pad(t2.m)+'-'+pad(t2.d)}
+      if(kind==='spring'){var i=(y-data.from)*data.yearChars;var m=A.indexOf(data.years[i])+1,d=A.indexOf(data.years[i+1]);el.value=y+'-'+pad(m)+'-'+pad(d)}
+      if(kind==='leap'){
+        for(var yy=y;yy<=data.to;yy++){var ii=(yy-data.from)*data.yearChars;if(A.indexOf(data.years[ii+2])>0){var mm=A.indexOf(data.years[ii])+1,dd=A.indexOf(data.years[ii+1]);el.value=yy+'-'+pad(mm)+'-'+pad(dd);break}}
+      }
+    }catch(e){}
+    run();
+  };
+
+  window.run=function(){
+    var box=document.getElementById('result');
+    var v=el.value;
+    if(!v){box.innerHTML='<div class="err">请先选一个日期</div>';return}
+    var p=v.split('-'); var y=+p[0],m=+p[1],d=+p[2];
+    var hv=document.getElementById('qhour').value, hour=null, minute=0;
+    if(hv){var hp=hv.split(':');hour=+hp[0];minute=+hp[1]}
+    var r;
+    try{ r=CalendarCore.query(y,m,d,hour,minute); }
+    catch(e){ box.innerHTML='<div class="err">'+(e.message||e)+'（支持区间见页面标注）</div>'; return; }
+    var g=r.ganzhi;
+    function pil(lab,txt,sub){return '<div class="pil"><div class="lab">'+lab+'</div><div class="gz">'+(txt||'—')+'</div><div class="sub">'+(sub||'')+'</div></div>'}
+    var html='';
+    html+='<div class="banner">公历 <b>'+r.solar.y+' 年 '+r.solar.m+' 月 '+r.solar.d+' 日</b>（'+r.solar.week+'）　农历 <b>'+r.lunar.text+'</b>　'+
+          (r.lunar.isLeap?'<b>闰月</b>　':'')+'生肖 <b>'+r.shengxiao+'</b><br>节气：'+r.jieqi.current.name+'（'+r.jieqi.current.month+'/'+r.jieqi.current.day+'）已起，'+
+          r.jieqi.daysToNext+' 天后 <b>'+r.jieqi.next.name+'</b>（'+r.jieqi.next.year+'-'+r.jieqi.next.month+'-'+r.jieqi.next.day+' '+pad(r.jieqi.next.hour)+' 时许）</div>';
+    html+='<div class="pillars">'
+      +pil('年柱 · 立春界',r.pillars.year,'第'+(g.year.index+1)+'位')
+      +pil('月柱 · 节界',r.pillars.month,g.month.term+'起')
+      +pil('日柱 · 连续纪日',r.pillars.day,'第'+(g.day.index+1)+'位')
+      +pil('时柱',r.pillars.time||'未填时辰',r.pillars.time?(hour>=23?'夜子归次日':''):'')
+      +'</div>';
+    html+='<div class="grid2">'
+      +'<div class="cell"><div class="k">农历细节</div><div class="v">'+r.lunar.lunarYear+' 年 '+(r.lunar.isLeap?'闰':'')+r.lunar.lunarMonth+' 月 '+r.lunar.lunarDay+' 日<br><span style="font-size:12px;color:var(--muted)">该年正月初一 = 起算第 0 天；本日为第 '+r.lunar.offsetInYear+' 天</span></div></div>'
+      +'<div class="cell"><div class="k">干支序号</div><div class="v">年 '+(g.year.index+1)+' · 月 '+(g.month.branch+1)+' 支 · 日 '+(g.day.index+1)+' / 60<br><span style="font-size:12px;color:var(--muted)">儒略日 JD '+r.solar.jd+'</span></div></div>'
+      +'</div>';
+    html+='<details open><summary>推算过程（可逐条核对）</summary><ol class="proc">';
+    r.steps.forEach(function(s){html+='<li>'+s+'</li>'});
+    html+='<li>农历月槽：'+r.lunar.slotSteps.slice(0,r.lunar.slotSteps.length).join('，')+'</li>';
+    html+='</ol></details>';
+    box.innerHTML=html;
+  };
+  run();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,369 @@
+/* ════════════════════════════════════════════════════════════════
+ * 万象 · 营销页（landing.html）样式
+ * 风格 B · 编辑感衬线 + 渐变 + 古金
+ * ════════════════════════════════════════════════════════════════ */
+
+body.landing-body {
+  background: var(--gradient-night);
+  min-height: 100vh;
+}
+
+.landing-nav {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-5);
+  max-width: var(--container-max);
+  margin: 0 auto;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  background: rgba(11, 11, 31, 0.7);
+  border-bottom: 1px solid var(--color-line);
+}
+.landing-nav__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  color: var(--color-gold);
+  font-weight: var(--fw-bold);
+}
+.landing-nav__links {
+  display: flex;
+  gap: var(--space-5);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.landing-nav__links a {
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+  transition: color var(--duration-fast) var(--ease-out);
+}
+.landing-nav__links a:hover {
+  color: var(--color-gold);
+}
+
+/* ─── Hero ─── */
+.landing-hero {
+  position: relative;
+  padding: var(--space-12) var(--space-5) var(--space-10);
+  text-align: center;
+  overflow: hidden;
+}
+.landing-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--gradient-glow);
+  pointer-events: none;
+}
+.landing-hero__seal {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-family: var(--font-serif);
+  font-size: var(--text-md);
+  color: var(--color-gold);
+  margin-bottom: var(--space-5);
+  letter-spacing: 0.3em;
+}
+.landing-hero__seal-divider {
+  width: 32px;
+  height: 1px;
+  background: var(--color-gold);
+}
+.landing-hero__title {
+  position: relative;
+  font-family: var(--font-serif);
+  font-size: clamp(2.5rem, 8vw, 5rem);
+  color: var(--color-text);
+  font-weight: var(--fw-black);
+  line-height: var(--lh-tight);
+  margin-bottom: var(--space-4);
+  background: linear-gradient(180deg, #F4ECD8 0%, #D4AF37 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.landing-hero__sub {
+  position: relative;
+  max-width: 640px;
+  margin: 0 auto var(--space-6);
+  font-size: var(--text-md);
+  color: var(--color-text-soft);
+  line-height: var(--lh-loose);
+}
+.landing-hero__cta {
+  position: relative;
+  display: inline-flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* ─── 信任徽章 ─── */
+.landing-trust {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  padding: var(--space-6) var(--space-5);
+  border-top: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-line);
+}
+.landing-trust__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-dim);
+}
+.landing-trust__item strong {
+  color: var(--color-gold);
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+}
+
+/* ─── 特性区 ─── */
+.landing-section {
+  padding: var(--space-10) var(--space-5);
+  max-width: var(--container-max);
+  margin: 0 auto;
+}
+.landing-section__title {
+  font-family: var(--font-serif);
+  font-size: var(--text-3xl);
+  color: var(--color-text);
+  text-align: center;
+  margin-bottom: var(--space-3);
+}
+.landing-section__sub {
+  font-size: var(--text-md);
+  color: var(--color-text-soft);
+  text-align: center;
+  max-width: 600px;
+  margin: 0 auto var(--space-8);
+  line-height: var(--lh-loose);
+}
+.landing-features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--space-5);
+}
+.landing-feature {
+  padding: var(--space-5);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  text-align: center;
+  transition: all var(--duration-base) var(--ease-out);
+}
+.landing-feature:hover {
+  border-color: var(--color-gold);
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md), 0 0 24px rgba(212, 175, 55, 0.2);
+}
+.landing-feature__icon {
+  font-size: 2.5rem;
+  margin-bottom: var(--space-3);
+  display: block;
+  filter: drop-shadow(0 0 8px rgba(212, 175, 55, 0.4));
+}
+.landing-feature__title {
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  color: var(--color-gold);
+  margin-bottom: var(--space-2);
+}
+.landing-feature__text {
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+  line-height: var(--lh-normal);
+}
+
+/* ─── 价格区 ─── */
+.landing-pricing {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-5);
+  max-width: 720px;
+  margin: 0 auto;
+}
+.landing-price {
+  position: relative;
+  padding: var(--space-6) var(--space-5);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+.landing-price--featured {
+  border-color: var(--color-gold);
+  box-shadow: var(--shadow-md), var(--shadow-glow-gold);
+  transform: scale(1.02);
+}
+.landing-price__name {
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  color: var(--color-text-soft);
+  margin-bottom: var(--space-2);
+}
+.landing-price__amount {
+  font-family: var(--font-serif);
+  font-size: var(--text-4xl);
+  color: var(--color-gold);
+  font-weight: var(--fw-bold);
+  line-height: 1;
+  margin-bottom: var(--space-2);
+}
+.landing-price__amount small {
+  font-size: var(--text-base);
+  color: var(--color-text-soft);
+  font-weight: normal;
+}
+.landing-price__per {
+  font-size: var(--text-xs);
+  color: var(--color-text-dim);
+  margin-bottom: var(--space-5);
+}
+.landing-price__features {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--space-5) 0;
+  text-align: left;
+}
+.landing-price__features li {
+  padding: var(--space-2) 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-soft);
+  border-bottom: 1px dashed var(--color-line-soft);
+}
+.landing-price__features li::before {
+  content: '✦';
+  color: var(--color-gold);
+  margin-right: var(--space-2);
+}
+
+/* ─── FAQ ─── */
+.landing-faq {
+  max-width: 720px;
+  margin: 0 auto;
+}
+.landing-faq-item {
+  border-bottom: 1px solid var(--color-line);
+}
+.landing-faq-item summary {
+  padding: var(--space-4) 0;
+  font-family: var(--font-serif);
+  font-size: var(--text-md);
+  color: var(--color-text);
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+.landing-faq-item summary::-webkit-details-marker { display: none; }
+.landing-faq-item summary::after {
+  content: '+';
+  font-size: var(--text-xl);
+  color: var(--color-gold);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+.landing-faq-item[open] summary::after { transform: rotate(45deg); }
+.landing-faq-item summary:hover { color: var(--color-gold); }
+.landing-faq-item p {
+  padding: 0 0 var(--space-4) 0;
+  color: var(--color-text-soft);
+  line-height: var(--lh-loose);
+  font-size: var(--text-sm);
+}
+
+/* ─── 客户评价 ─── */
+.landing-testimonials {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-5);
+}
+.landing-testimonial {
+  padding: var(--space-5);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  position: relative;
+}
+.landing-testimonial::before {
+  content: '“';
+  position: absolute;
+  top: -10px;
+  left: var(--space-3);
+  font-family: var(--font-serif);
+  font-size: 4rem;
+  color: var(--color-gold);
+  opacity: 0.4;
+  line-height: 1;
+}
+.landing-testimonial__text {
+  font-size: var(--text-sm);
+  color: var(--color-text-soft);
+  font-style: italic;
+  line-height: var(--lh-loose);
+  margin-bottom: var(--space-3);
+  padding-top: var(--space-3);
+}
+.landing-testimonial__author {
+  font-size: var(--text-xs);
+  color: var(--color-text-dim);
+}
+.landing-testimonial__author strong {
+  color: var(--color-gold);
+}
+
+/* ─── Footer ─── */
+.landing-footer {
+  padding: var(--space-8) var(--space-5);
+  text-align: center;
+  border-top: 1px solid var(--color-line);
+  margin-top: var(--space-10);
+}
+.landing-footer__brand {
+  font-family: var(--font-serif);
+  color: var(--color-gold);
+  font-size: var(--text-lg);
+  margin-bottom: var(--space-3);
+  letter-spacing: 0.3em;
+}
+.landing-footer__links {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-5);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+}
+.landing-footer__links a {
+  color: var(--color-text-dim);
+  font-size: var(--text-sm);
+}
+.landing-footer__copy {
+  font-size: var(--text-xs);
+  color: var(--color-text-mute);
+}
+.landing-footer__placeholder {
+  color: var(--color-text-mute);
+  font-size: var(--text-xs);
+  margin-top: var(--space-2);
+}
+
+/* ─── 响应式 ─── */
+@media (max-width: 768px) {
+  .landing-nav__links { display: none; }
+  .landing-hero { padding: var(--space-8) var(--space-4); }
+  .landing-section { padding: var(--space-6) var(--space-4); }
+  .landing-price--featured { transform: none; }
+}

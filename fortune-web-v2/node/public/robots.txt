@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /landing.html
+
+Sitemap: https://www.wanxiangapp.xyz/sitemap.xml
