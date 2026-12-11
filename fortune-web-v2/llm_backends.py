@@ -285,6 +285,16 @@ class OllamaQwenBackend:
         except Exception as e:
             yield {"type": "error", "text": f"[STREAM_ERROR: {e}]"}
 
+    def is_alive(self) -> bool:
+        """Ollama 服务是否可达（GET /api/tags，短超时；测试用它判断要不要跳过活体测试）。"""
+        url = f"{self.host.rstrip('/')}/api/tags"
+        req = urllib.request.Request(url, method="GET")
+        try:
+            with urllib.request.urlopen(req, timeout=2) as resp:
+                return resp.status == 200
+        except Exception:
+            return False
+
     def prewarm(self) -> None:
         if self._prewarmed:
             return
@@ -298,6 +308,13 @@ class OllamaQwenBackend:
 # ============================================================
 # 4. Mock 后端(开发用 · 无 API key 也能跑)
 # ============================================================
+
+# Backward-compatible aliases: tests and external callers reference the
+# backends by their V3 names (both classes above already default to the
+# V3-era models).
+OllamaQwen3Backend = OllamaQwenBackend
+DeepSeekV3Backend = DeepSeekBackend
+
 
 class MockBackend:
     """Mock 后端 - 返回固定 fallback 文案,用于无 API key 的开发场景"""

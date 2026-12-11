@@ -37,6 +37,8 @@ from llm_backends import (
 def ollama_backend():
     """Ollama 后端(全 session 复用,prewarm 一次)"""
     b = OllamaQwen3Backend()
+    if not b.is_alive():
+        pytest.skip("Ollama 服务不可达（127.0.0.1:11434）；活体测试需要本机 Ollama，跳过")
     b.prewarm()  # 提前 warm,避免测试卡 30s
     return b
 
@@ -52,8 +54,8 @@ def has_deepseek_key():
 # ====================================================================
 
 class TestOllamaBackend:
-
     def test_is_alive(self, ollama_backend):
+
         """Ollama 服务在 :11434 监听"""
         assert ollama_backend.is_alive(), "Ollama 服务不可达"
 
@@ -101,8 +103,8 @@ class TestOllamaBackend:
 # ====================================================================
 
 class TestDeepSeekBackend:
-
     @pytest.mark.skipif(
+
         not os.environ.get("OPENAI_API_KEY") and not os.environ.get("DEEPSEEK_API_KEY"),
         reason="需要 OPENAI_API_KEY 或 DEEPSEEK_API_KEY",
     )
@@ -129,8 +131,8 @@ class TestDeepSeekBackend:
 # ====================================================================
 
 class TestRouter:
-
     def test_router_initialization(self):
+
         """路由器初始化(可能主路或兜底有一个未配置)"""
         router = LLMRouter()
         assert router.fallback is not None, "至少兜底 backend 应可用"
@@ -145,6 +147,8 @@ class TestRouter:
 
     def test_router_uses_fallback(self, monkeypatch):
         """强制走 fallback,验证使用 Ollama"""
+        if not OllamaQwen3Backend().is_alive():
+            pytest.skip("Ollama 服务不可达；router fallback 活体测试需要本机 Ollama，跳过")
         monkeypatch.setenv("LLM_MODE", "fallback")
         router = LLMRouter()
         result = router.chat(
