@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node backend/server.js",
     "dev": "node backend/server.js",
-    "init-db": "node backend/db.js"
+    "init-db": "node backend/db.js",
+    "test": "node --test backend/tests/*.test.js"
   },
   "dependencies": {
     "axios": "^1.18.1",

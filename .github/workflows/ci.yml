@@ -61,6 +61,13 @@ jobs:
           cd fortune-web-v2
           python -m pytest -q tests/
 
+      - name: Run workspace-template tests
+        run: python -m pytest -q workspace-template/tests/
+
+      - name: Run Node engine tests (pure functions, no server/DB)
+        working-directory: fortune-web-v2/node
+        run: node --test "backend/tests/*.test.js"
+
       - name: Byte-compile the application
         working-directory: fortune-web-v2
         run: python -m compileall -q app.py auth_routes.py
