@@ -10,15 +10,15 @@
     "test": "node --test backend/tests/*.test.js"
   },
   "dependencies": {
-    "axios": "^1.18.1",
+    "axios": "^1.22.0",
     "bcryptjs": "^2.4.3",
     "better-sqlite3": "^12.11.1",
     "cors": "^2.8.6",
     "dotenv": "^16.6.1",
     "express": "^4.21.0",
-    "express-rate-limit": "^8.5.2",
+    "express-rate-limit": "^8.7.5",
     "jsonwebtoken": "^9.0.2",
-    "lunar-typescript": "^1.8.6",
+    "lunar-typescript": "^1.8.7",
     "sqlite3": "^5.1.7"
   },
   "allowScripts": {
