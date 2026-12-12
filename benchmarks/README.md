@@ -31,6 +31,7 @@ JSON 合法性，按权重合成 composite。**没有人工定的标准答案**�
    ```bash
    cd fortune-web-v2
    python benchmark_llm.py --runs 2   # 需真实 LLM 端点与 key
+   python benchmark_llm.py --mock --runs 1   # 离线冒烟:假后端,不耗 token,results 带 mode=mock,不得当质量证据
    ```
 
    产出的 JSON/MD 默认写到当前目录，跑完移入 `benchmarks/` 并在根 README

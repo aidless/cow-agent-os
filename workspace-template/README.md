@@ -32,6 +32,7 @@ python scripts/check_workspace.py /path/to/your-workspace
 
 | 文件 | 作用 |
 |---|---|
+| AGENTS.md | 桥接页(指向 AGENT.md 等四份文件,给默认读 AGENTS.md 的工具用) |
 | AGENT.md | 身份、职责边界、默认权限(唯一权威) |
 | RULE.md | 铁律与日常纪律、目录结构 |
 | WORKFLOW.md | 三条工作流律令与三个模式 |
@@ -40,3 +41,4 @@ python scripts/check_workspace.py /path/to/your-workspace
 | AGENT_HISTORY.md | 边界变更史 |
 | memory/YYYY-MM-DD.md | 每日记忆示例 |
 | scripts/check_workspace.py | 一键体检(stdlib 实现,无依赖) |
+| scripts/new_day.py | 创建当天每日记忆文件(不覆盖已有) |

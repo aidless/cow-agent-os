@@ -53,6 +53,28 @@ All notable changes to this repository are documented here. The format follows
   (ganzhi/shishen) gained their first tests (`node --test`, stdlib
   runner, also wired into CI alongside the template tests).
 
+- Third pass (2026-12-12, eleven items): /healthz and /api/v2/version
+  report deploy-injected GIT_SHA/BUILD_TIME/APP_VERSION instead of a
+  hardcoded 2026-07 build identity; client-facing error details are
+  withheld unless FLASK_DEBUG=1 (8 sites); all SQLite connections use
+  WAL + busy_timeout; rate-limit test uses a unique IP per run now
+  that counters persist in DB. Repo root dogfoods the template health
+  check (`scripts/check_workspace.py`, also in CI). One-time v1.2.1
+  deploy scripts archived to fortune-web-v2/archive/ (they pull from
+  the old repo — do not run). Dependabot groups minor/patch bumps and
+  covers the npm ecosystem for the Node production runtime.
+  Templates gain an AGENTS.md bridge page and `scripts/new_day.py`
+  (creates memory/YYYY-MM-DD.md, never overwrites). Node production
+  server gained a smoke test that really boots server.js (homepage,
+  tarot spreads, payments-closed 410 gate, unauthenticated 401),
+  wired into CI after `npm ci`. Node→Flask migration script
+  (`fortune-web-v2/scripts/migrate_node_to_flask.py`, dry-run default,
+  id-preserving, counted skips, bcrypt warning) with tests.
+  benchmark_llm.py gained a deterministic `--mock` backend so the
+  harness runs offline in CI (results tagged mode=mock, never quality
+  evidence). Full verify: 127 passed / 7 skipped (Python), 11 pass
+  (Node), workspace self-check clean.
+
 - Governance baseline: LICENSE, security policy, code of conduct, contributor and
   support guides, issue and pull-request templates, CODEOWNERS, dependabot, and
   `.editorconfig` added. No research content changed.
