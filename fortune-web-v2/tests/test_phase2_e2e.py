@@ -123,8 +123,9 @@ def test_healthz_unchanged():
     assert r.status_code == 200
     data = r.get_json()
     assert data["status"] == "ok"
-    assert data["version"] == "1.2.0"
-    print("PASS: /healthz still v1.2.0 after v2.0 wiring")
+    assert "version" in data and "git_commit" in data and "build_time" in data
+    assert data["git_commit"] != "c376ac3"  # 不再写死 2026-07 的旧 commit
+    print("PASS: /healthz ok with deploy-injected version fields")
 
 
 if __name__ == "__main__":

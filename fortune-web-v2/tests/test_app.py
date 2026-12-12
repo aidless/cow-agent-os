@@ -60,7 +60,9 @@ class TestRateLimit(unittest.TestCase):
     def test_rate_limit_overflow(self):
         """超过阈值应被拒"""
         from app import check_rate_limit, RATE_LIMIT
-        ip = "10.0.0.99"
+        import uuid
+        # 限流计数落数据库:用唯一 IP 避免上一轮跑测的残留计数污染本轮
+        ip = "10.99." + uuid.uuid4().hex[:4] + ".1"
         for _ in range(RATE_LIMIT):
             self.assertTrue(check_rate_limit(ip))
         # 第 RATE_LIMIT + 1 次应失败
@@ -177,6 +179,53 @@ class TestDbUnify(unittest.TestCase):
             self.assertIn("user_id", cols)
         finally:
             app_module.get_db = orig
+
+
+
+class TestVersionAndErrorDetail(unittest.TestCase):
+    """版本信息不得写死旧日期/commit;对外错误不得回原始异常(回归)。"""
+
+    def test_healthz_reports_injected_or_unknown_sha(self):
+        import app as app_module
+        client = app_module.app.test_client()
+        r = client.get("/healthz")
+        self.assertEqual(r.status_code, 200)
+        data = r.get_json()
+        self.assertIn("git_commit", data)
+        self.assertNotEqual(data["git_commit"], "c376ac3")
+        self.assertNotEqual(data["build_time"], "2026-07-13T11:45+08:00")
+        r2 = client.get("/api/v2/version")
+        self.assertEqual(r2.get_json()["git_commit"], data["git_commit"])
+
+    def test_public_error_detail_hides_in_prod(self):
+        import user_system
+        err = ValueError("boom at /secret/path with key")
+        self.assertEqual(user_system.public_error_detail(err), "internal error")
+        old = os.environ.get("FLASK_DEBUG")
+        os.environ["FLASK_DEBUG"] = "1"
+        try:
+            self.assertIn("/secret/path", user_system.public_error_detail(err))
+        finally:
+            if old is None:
+                os.environ.pop("FLASK_DEBUG", None)
+            else:
+                os.environ["FLASK_DEBUG"] = old
+
+    def test_connections_use_wal(self):
+        import app as app_module
+        import user_system
+        conn = app_module.get_db()
+        try:
+            mode = conn.execute("PRAGMA journal_mode").fetchone()[0]
+        finally:
+            conn.close()
+        self.assertIn(str(mode).lower(), ("wal", "memory"))
+        conn2 = user_system.get_conn()
+        try:
+            mode2 = conn2.execute("PRAGMA journal_mode").fetchone()[0]
+        finally:
+            conn2.close()
+        self.assertIn(str(mode2).lower(), ("wal", "memory"))
 
 
 if __name__ == "__main__":

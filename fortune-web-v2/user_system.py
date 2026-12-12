@@ -160,9 +160,23 @@ def init_db(db_path: str = None) -> None:
     conn.close()
 
 
+def public_error_detail(e) -> str:
+    """对外错误细节:调试模式(FLASK_DEBUG=1)才回原始异常,生产只回通用文案。
+
+    原始异常只应进服务端日志(调用方需 log.exception),不回给客户端——
+    上游报错/路径可能带内部信息。
+    """
+    if os.environ.get("FLASK_DEBUG") == "1":
+        return str(e)
+    return "internal error"
+
+
 def get_conn() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
+    # 多进程并发写(限流/统计每请求都写):WAL + 忙等,避免 database is locked
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA busy_timeout=5000")
     return conn
 
 

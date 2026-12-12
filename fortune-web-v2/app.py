@@ -195,6 +195,8 @@ def get_db():
     """获取 SQLite 连接(每次调用都用新连接,threading 友好)"""
     conn = sqlite3.connect(str(DB_PATH), timeout=10)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA busy_timeout=5000")
     return conn
 
 
@@ -517,7 +519,7 @@ def api_reading(name):
         result = router.chat(messages, temperature=0.7, max_tokens=1500)
     except Exception as e:
         log.exception("LLM call failed")
-        return jsonify({"error": "llm_call_failed", "detail": str(e)}), 500
+        return jsonify({"error": "llm_call_failed", "detail": user_system.public_error_detail(e)}), 500
 
     elapsed = time.time() - t0
     log.info(f"reading done: backend={result.get('backend')}, latency={elapsed:.1f}s, fallback={result.get('fallback_used')}")
@@ -590,7 +592,7 @@ def reading_stream(name):
         messages = build_messages(name, form_data)
     except Exception as e:
         log.exception("build_messages failed")
-        return jsonify({"error": "build_prompt_failed", "detail": str(e)}), 500
+        return jsonify({"error": "build_prompt_failed", "detail": user_system.public_error_detail(e)}), 500
 
     cfg = load_prompt(name) or {}
     backend_used = _detect_backend_used()
@@ -774,7 +776,7 @@ def api_history():
             conn.close()
     except Exception as e:
         log.exception("history query failed")
-        return jsonify({"error": "history_query_failed", "detail": str(e)}), 500
+        return jsonify({"error": "history_query_failed", "detail": user_system.public_error_detail(e)}), 500
 
 
 @app.route("/api/v2/history/<int:reading_id>", methods=["GET"])
@@ -799,7 +801,7 @@ def api_history_detail(reading_id: int):
             conn.close()
     except Exception as e:
         log.exception("history detail query failed")
-        return jsonify({"error": "history_detail_failed", "detail": str(e)}), 500
+        return jsonify({"error": "history_detail_failed", "detail": user_system.public_error_detail(e)}), 500
 
 
 @app.route("/api/v2/stats", methods=["GET"])
@@ -830,7 +832,7 @@ def api_stats():
             conn.close()
     except Exception as e:
         log.exception("stats query failed")
-        return jsonify({"error": "stats_query_failed", "detail": str(e)}), 500
+        return jsonify({"error": "stats_query_failed", "detail": user_system.public_error_detail(e)}), 500
 
 
 @app.route("/login")
@@ -879,16 +881,25 @@ def terms():
     return render_template("terms.html")
 
 
+# 版本信息来自部署注入,禁止写死日期/commit(旧实现永远显示 2026-07 的构建,会误导排查):
+# 部署时设 GIT_SHA(或 GITHUB_SHA)/BUILD_TIME/APP_VERSION,未设时如实报 unknown + 本进程启动时间。
+_GIT_SHA = os.environ.get("GIT_SHA") or os.environ.get("GITHUB_SHA") or "unknown"
+_BUILD_TIME = os.environ.get("BUILD_TIME") or (
+    datetime.now(timezone.utc).replace(tzinfo=None).isoformat() + "Z"
+)
+_APP_VERSION = os.environ.get("APP_VERSION") or "unknown"
+
+
 @app.route("/healthz")
 def healthz():
     return jsonify({
         "status": "ok",
         "service": "taixuan-web",
-        "version": "1.2.0",
+        "version": _APP_VERSION,
         "primary_backend": "deepseek-v3",
         "fallback_backend": "ollama-qwen3-4b",
-        "build_time": "2026-07-13T11:45+08:00",
-        "git_commit": "c376ac3",
+        "build_time": _BUILD_TIME,
+        "git_commit": _GIT_SHA,
     })
 
 
@@ -896,9 +907,10 @@ def healthz():
 def api_version():
     """轻量版版本信息(给 ECS 健康检查脚本的扩展用,不影响 healthz 兼容性)"""
     return jsonify({
-        "version": "1.2.0",
+        "version": _APP_VERSION,
         "service": "taixuan-web",
-        "build_time": "2026-07-13T11:45+08:00",
+        "build_time": _BUILD_TIME,
+        "git_commit": _GIT_SHA,
     })
 
 
@@ -921,7 +933,7 @@ def api_analytics_dashboard():
         return jsonify(data), 200
     except Exception as e:
         log.exception("analytics dashboard failed")
-        return jsonify({"error": "analytics_failed", "detail": str(e)}), 500
+        return jsonify({"error": "analytics_failed", "detail": user_system.public_error_detail(e)}), 500
 
 
 # ============================================================
@@ -940,7 +952,7 @@ def not_found(e):
 @app.errorhandler(500)
 def server_error(e):
     log.exception("500 error")
-    return jsonify({"error": "internal_error", "detail": str(e)}), 500
+    return jsonify({"error": "internal_error", "detail": user_system.public_error_detail(e)}), 500
 
 
 # ============================================================

@@ -91,7 +91,7 @@ def checkout(user):
             **session,
         }), 200
     except Exception as e:
-        return jsonify({"error": "checkout_creation_failed", "detail": str(e)}), 500
+        return jsonify({"error": "checkout_creation_failed", "detail": user_system.public_error_detail(e)}), 500
 
 
 @subscriptions_bp.route("/mock_confirm", methods=["GET"])

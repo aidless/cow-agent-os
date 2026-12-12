@@ -68,6 +68,27 @@ jobs:
         working-directory: fortune-web-v2/node
         run: node --test "backend/tests/*.test.js"
 
+      - name: Install Node dependencies (for the smoke test)
+        working-directory: fortune-web-v2/node
+        run: npm ci --no-audit --no-fund
+
+      - name: Run Node production smoke test (boots server.js)
+        working-directory: fortune-web-v2/node
+        run: node --test backend/tests/smoke.test.js
+
+      - name: Syntax-check Node production sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          find fortune-web-v2/node/backend -name '*.js' -print0 | while IFS= read -r -d '' f; do node --check "$f"; done
+
+      - name: Workspace self-check (repo root as a live template instance)
+        run: python scripts/check_workspace.py .
+
+      - name: Benchmark harness offline smoke (--mock, spends no tokens)
+        working-directory: fortune-web-v2
+        run: python benchmark_llm.py --mock --runs 1 --out-json /tmp/bench-mock.json --out-md /tmp/bench-mock.md
+
       - name: Byte-compile the application
         working-directory: fortune-web-v2
         run: python -m compileall -q app.py auth_routes.py

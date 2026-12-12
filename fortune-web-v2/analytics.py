@@ -57,6 +57,8 @@ def _connect():
     """带 Row 工厂的连接:aggregate_dashboard 按列名取行,缺工厂会 TypeError。"""
     conn = sqlite3.connect(_get_db_path())
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA busy_timeout=5000")
     return conn
 
 

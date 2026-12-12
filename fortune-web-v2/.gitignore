@@ -4,3 +4,5 @@
 credentials/
 *.db
 logs/
+node_modules/
+node/data/

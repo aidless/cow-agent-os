@@ -186,19 +186,55 @@ def _length_score(text_len: int, expect_len: str) -> float:
     return max(0, hi / text_len)
 
 
+class MockBackend:
+    """离线冒烟后端:确定性假回复,让 harness 无 key 也能端到端跑通。
+
+    只用于证明统计/落盘流程可运行(CI 冒烟),输出是固定文本,
+    任何分数都不代表模型质量。--mock 时结果 JSON 带 mode=mock 标记。
+    """
+
+    name = "mock"
+    model = "mock-deterministic"
+    api_base = "mock://local"
+
+    def prewarm(self):
+        pass
+
+    def chat(self, messages, temperature=0.7, max_tokens=1500):
+        system_text = " ".join(
+            m.get("content", "") for m in (messages or []) if m.get("role") == "system"
+        )
+        if "JSON" in system_text:
+            return (
+                '{"summary":"示例摘要","sections":['
+                '{"title":"一","content":"示例内容一"},'
+                '{"title":"二","content":"示例内容二"},'
+                '{"title":"三","content":"示例内容三"}]}'
+            )
+        return (
+            "这是一段用于离线冒烟的示例回复,仅验证 benchmark 的统计与落盘流程,"
+            "不代表任何模型的质量;传统命理文化内容应保持娱乐参考的定位。"
+        )
+
+
 # ====================================================================
 # 主测试流程
 # ====================================================================
 
-def run_benchmark(runs_per_prompt: int = 3, use_deepseek: bool = True) -> Dict[str, Any]:
-    """跑完整 benchmark"""
+def run_benchmark(runs_per_prompt: int = 3, use_deepseek: bool = True, use_mock: bool = False) -> Dict[str, Any]:
+    """跑完整 benchmark(use_mock=True 时只跑离线假后端,做 CI 冒烟)"""
     results = {"started_at": datetime.now().isoformat(), "runs_per_prompt": runs_per_prompt, "prompts": []}
+    if use_mock:
+        results["mode"] = "mock-offline-smoke (not quality evidence)"
 
     # 初始化 backends
     print("=== 初始化 backends ===")
     backends = {}
 
-    if use_deepseek:
+    if use_mock:
+        backends["mock"] = MockBackend()
+        print("  mock: deterministic offline backend (smoke only)")
+    elif use_deepseek:
         try:
             backends["deepseek"] = DeepSeekBackend(model="deepseek-v4-flash")
             print(f"  deepseek: model={backends['deepseek'].model}, base={backends['deepseek'].api_base[:40]}")
@@ -206,17 +242,18 @@ def run_benchmark(runs_per_prompt: int = 3, use_deepseek: bool = True) -> Dict[s
             print(f"  deepseek: [FAIL] 初始化失败 {e}")
             print("  (DeepSeek 调用会跳过)")
 
-    try:
-        backends["qwen3_4b"] = OllamaQwen3Backend()
-        print(f"  qwen3:4b: model={backends['qwen3_4b'].model}")
-    except Exception as e:
-        print(f"  qwen3:4b: [FAIL] 初始化失败 {e}")
-        return results
+    if not use_mock:
+        try:
+            backends["qwen3_4b"] = OllamaQwen3Backend()
+            print(f"  qwen3:4b: model={backends['qwen3_4b'].model}")
+        except Exception as e:
+            print(f"  qwen3:4b: [FAIL] 初始化失败 {e}")
+            return results
 
-    # Prewarm
-    print("\n=== Prewarm ===")
-    backends["qwen3_4b"].prewarm()
-    print("  qwen3:4b warmed")
+        # Prewarm
+        print("\n=== Prewarm ===")
+        backends["qwen3_4b"].prewarm()
+        print("  qwen3:4b warmed")
 
     # 跑测试
     print(f"\n=== 开始跑测试 ({runs_per_prompt} 次/每 prompt) ===\n")
@@ -413,6 +450,7 @@ def main():
     parser.add_argument("--out-json", default=None, help="JSON 输出文件")
     parser.add_argument("--out-md", default=None, help="Markdown 报告文件")
     parser.add_argument("--no-deepseek", action="store_true", help="不测 DeepSeek")
+    parser.add_argument("--mock", action="store_true", help="离线冒烟:只跑确定性假后端,不耗 token(结果不得当质量证据)")
     args = parser.parse_args()
 
     # 自动输出文件名
@@ -421,7 +459,7 @@ def main():
     if args.out_md is None:
         args.out_md = f"benchmark_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.md"
 
-    results = run_benchmark(args.runs, use_deepseek=not args.no_deepseek)
+    results = run_benchmark(args.runs, use_deepseek=not args.no_deepseek, use_mock=args.mock)
 
     # 写 JSON
     with open(args.out_json, "w", encoding="utf-8") as f:
