@@ -4,9 +4,19 @@
 
 **在线地址**:https://wanxiangapp.xyz
 
-**源码**:https://github.com/aidless/taixuan-web
+**源码**:[aidless/cow-agent-os `fortune-web-v2/`](https://github.com/aidless/cow-agent-os/tree/main/fortune-web-v2)
 
 **声明**:本项目仅供文化参考与娱乐,不构成任何专业建议(医疗、法律、财务、心理咨询等)。
+
+## 版本现状（两个实现,2026-12-12 核实）
+
+- **线上生产 = `node/`(Node/Express,PM2 进程 fortune-web)**:`wanxiangapp.xyz` 由它服务,
+  ECS 部署脚本(`/root/deploy/deploy.sh`)按此路径稀疏拉取部署,**不要改 `node/` 目录名**。
+- **仓库主线 = 本目录 Python/Flask 版**:有完整测试与 CI(单进程全量跑 110 过 / 7 跳过 / 0 失败),
+  是仓库内可验证、可继续开发的版本(登录/收藏/订阅/限流/合规词表齐全)。
+- 两版功能并非完全一致(Node 版为线上演进)。切换主线前须先做功能对照
+  (登录、收藏、订阅、8 派解读、健康检查)并在 ECS 灰度验证;在此之前两版都保留,
+  本节只记录现状,不做切换。
 
 ---
 

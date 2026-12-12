@@ -11,6 +11,11 @@ and the rules that govern how agents work here. **Most of the file count is vend
 — read [AGENT.md](AGENT.md), [RULE.md](RULE.md), and [MEMORY.md](MEMORY.md) first to
 find which parts are the workspace and which are third-party material that came with it.
 
+> **版本现状（2026-12-12）**：线上 `wanxiangapp.xyz` 实际运行的是
+> `fortune-web-v2/node/` 的 Node/Express 版（ECS 部署脚本按该路径拉取，不要改名）；
+> 本仓库的 CI 与测试覆盖的是同目录的 Python/Flask 版。两版并存，切换主线前需先做
+> 功能对照与灰度验证，详见 `fortune-web-v2/README.md`「版本现状」。
+
 > **Vendored content.** This repository contains a large amount of third-party
 > material under `knowledge/`. That tree is third-party and is not
 > the project's own intent; only `fortune-web-v2/`, `entries/`, `scheduler/`,
@@ -40,8 +45,8 @@ agent 工作区的治理与运行规范**——「谁是泰、泰能做什么、
   此前长期红的根因已逐条修掉并写在 `.github/workflows/ci.yml` 头注：输入校验在请求外调
   `jsonify()`、登录锁定表未建进 `init_db()`、旧测试密码不合规新规、支付默认方切换后
   测试与 `mock_confirm` 接口脱节（含一处真实漏洞）。CI 现在跑全套，红即失败。
-- **基准结果**：`benchmarks/` 9 组报告显示 qwen3:4b 综合分从 0.0（401 认证失败）到 0.619 不等，
-  DeepSeek 在部分维度胜出——但这是 2026-07-11 的单日实测，**不是跨配置结论**。
+- **基准结果（历史记录）**：`benchmarks/` 9 组报告停留在 2026-07-11 单日，
+  所用模型版本已过时，**不作为当前选型依据**；重跑条件与协议见 `benchmarks/README.md`。
 
 ## 边界声明（证明什么 / 不证明什么）
 
@@ -104,7 +109,7 @@ directory when it runs.
 MIT for the workspace. Vendored material under `knowledge/` keeps its own
 license.
 
-## U1 results table (recomputed 2026-11-11)
+## U1 results table — historical record (recomputed 2026-11-11; runs are 2026-07-11 single-day)
 
 The nine committed benchmark reports were parsed offline and their `overall`
 summaries recomputed. `—` means the report has no summary for that backend in
