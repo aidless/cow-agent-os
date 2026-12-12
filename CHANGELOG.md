@@ -39,6 +39,20 @@ All notable changes to this repository are documented here. The format follows
   Benchmarks downgraded to dated historical records with a re-run
   protocol in `benchmarks/README.md` (not re-run: no live keys).
 
+- Workspace template extracted (`workspace-template/`): sanitized
+  AGENT/RULE/WORKFLOW/MEMORY/USER templates with placeholders only (no
+  personal data), plus `scripts/check_workspace.py` — a stdlib health
+  check (required files present, no plaintext secret-shaped strings,
+  non-empty files; exit 0/1/2) with tests proving both directions
+  (clean copy passes, planted secret/missing file/real PEM block fail,
+  PEM-header discussion in prose does not false-positive).
+- Fortune parity documented (`fortune-web-v2/PARITY.md`, verified
+  2026-12-12): Flask (35 routes) vs Node production (split chart APIs,
+  quota system, payments closed by default) differ in paths, data
+  model, and features; cutover blockers listed. Node pure engines
+  (ganzhi/shishen) gained their first tests (`node --test`, stdlib
+  runner, also wired into CI alongside the template tests).
+
 - Governance baseline: LICENSE, security policy, code of conduct, contributor and
   support guides, issue and pull-request templates, CODEOWNERS, dependabot, and
   `.editorconfig` added. No research content changed.

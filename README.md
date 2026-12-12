@@ -94,7 +94,8 @@ cd fortune-web-v2 && python benchmark_llm.py --runs 2
 | [WORKFLOW.md](WORKFLOW.md) | the multi-agent flow definition |
 | [USER.md](USER.md) | user-level configuration |
 | [AGENT_HISTORY.md](AGENT_HISTORY.md) | agent activity history |
-| `fortune-web-v2/` | the workspace's own application (Flask) — the only part CI tests |
+| `fortune-web-v2/` | the workspace's own application (Flask + Node production runtime) — CI tests the Flask side and the Node engines |
+| `workspace-template/` | sanitized, reusable agent-workspace starter (AGENT/RULE/WORKFLOW/MEMORY templates + `scripts/check_workspace.py` health check; run its tests under `workspace-template/tests/`) |
 | `memory/` | dated memory notes (`YYYY-MM-DD.md`) |
 | `entries/`, `scheduler/`, `skills/`, `installed/` | workspace data and skills |
 | `knowledge/` | reference/knowledge trees — left untouched by CI |
