@@ -1,7 +1,7 @@
 flask==3.1.3
 gunicorn==26.2.0
 requests==2.34.2
-pyyaml==6.0.3
+pyyaml==6.0.4
 python-alipay-sdk==3.4.0
 # CI runs `python -m pytest tests/...` right after `pip install -r requirements.txt`
 # and pytest was not among them, so the verify job died with
