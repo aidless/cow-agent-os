@@ -16,7 +16,7 @@ import time
 import re
 from functools import wraps
 from pathlib import Path
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 # ===== Config =====
 JWT_SECRET = os.environ.get("TAIXUAN_JWT_SECRET", "CHANGE-ME-IN-PROD-via-env")
@@ -85,6 +85,16 @@ def init_db(db_path: str = None) -> None:
             expires_at TIMESTAMP,
             is_active INTEGER DEFAULT 0
         );
+
+        CREATE TABLE IF NOT EXISTS login_attempts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            client_ip TEXT NOT NULL,
+            email TEXT,
+            success INTEGER DEFAULT 0,
+            attempted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_login_attempts_ip_time ON login_attempts(client_ip, attempted_at);
+        CREATE INDEX IF NOT EXISTS idx_login_attempts_email_time ON login_attempts(email, attempted_at);
 
         CREATE TABLE IF NOT EXISTS password_resets (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -466,8 +476,8 @@ def create_subscription(user_id: int, plan: str) -> tuple:
             (user_id,),
         )
         # Create new
-        started_at = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
-        expires_at = (datetime.utcnow() + timedelta(days=plan_cfg["days"])).strftime("%Y-%m-%d %H:%M:%S")
+        started_at = datetime.now(timezone.utc).replace(tzinfo=None).strftime("%Y-%m-%d %H:%M:%S")
+        expires_at = (datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=plan_cfg["days"])).strftime("%Y-%m-%d %H:%M:%S")
         cur = conn.execute(
             "INSERT INTO subscriptions (user_id, plan, started_at, expires_at, is_active) "
             "VALUES (?, ?, ?, ?, 1)",
@@ -513,7 +523,7 @@ def is_subscription_active(user_id: int) -> bool:
     if sub.get("expires_at"):
         try:
             expires = datetime.strptime(sub["expires_at"][:19], "%Y-%m-%d %H:%M:%S")
-            if datetime.utcnow() > expires:
+            if datetime.now(timezone.utc).replace(tzinfo=None) > expires:
                 return False
         except (ValueError, TypeError):
             pass
@@ -549,7 +559,7 @@ def request_password_reset(email: str) -> str:
         # 32 bytes hex = 64 chars, URL-safe
         token = secrets.token_urlsafe(32)
         token_h = hashlib.sha256(token.encode("utf-8")).hexdigest()
-        expires_at = datetime.utcnow() + timedelta(seconds=RESET_TOKEN_TTL_SEC)
+        expires_at = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(seconds=RESET_TOKEN_TTL_SEC)
 
         conn.execute(
             "INSERT INTO password_resets (user_id, token_hash, expires_at) "
@@ -588,7 +598,7 @@ def verify_reset_token(token: str) -> dict:
             expires = datetime.strptime(row["expires_at"][:19], "%Y-%m-%d %H:%M:%S")
         except (ValueError, TypeError):
             return None
-        if datetime.utcnow() > expires:
+        if datetime.now(timezone.utc).replace(tzinfo=None) > expires:
             return None
         return {"reset_id": row["id"], "user_id": row["user_id"], "email": row["email"]}
     finally:
@@ -650,10 +660,24 @@ def get_client_ip() -> str:
     return request.remote_addr or "0.0.0.0"
 
 
+def _ensure_login_attempts_table(conn) -> None:
+    """Create login_attempts if missing (DBs created before Phase 5 lack it)."""
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS login_attempts ("
+        "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+        "client_ip TEXT NOT NULL, "
+        "email TEXT, "
+        "success INTEGER DEFAULT 0, "
+        "attempted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)"
+    )
+    conn.commit()
+
+
 def record_login_attempt(client_ip: str, email: str = None, success: bool = False) -> None:
     """Log a login attempt. Failures count toward lockout; successes do not."""
     conn = get_conn()
     try:
+        _ensure_login_attempts_table(conn)
         conn.execute(
             "INSERT INTO login_attempts (client_ip, email, success) VALUES (?, ?, ?)",
             (client_ip, email, 1 if success else 0),
@@ -667,6 +691,7 @@ def check_login_lockout(client_ip: str) -> tuple:
     """Returns (locked, message). If locked, message contains remaining minutes."""
     conn = get_conn()
     try:
+        _ensure_login_attempts_table(conn)
         row = conn.execute(
             "SELECT COUNT(*) AS cnt, MAX(attempted_at) AS last_attempt "
             "FROM login_attempts "
@@ -698,6 +723,7 @@ def clear_login_attempts(client_ip: str) -> None:
     """Clear failed attempts for an IP after successful login."""
     conn = get_conn()
     try:
+        _ensure_login_attempts_table(conn)
         conn.execute(
             "DELETE FROM login_attempts WHERE client_ip = ? AND success = 0",
             (client_ip,),

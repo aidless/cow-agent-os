@@ -105,6 +105,12 @@ def mock_confirm(user):
     if plan == "free":
         return jsonify({"error": "free_plan_no_payment"}), 400
 
+    # 安全门:真实支付模式下本接口必须拒绝 —— 否则任何登录用户访问
+    # 这个 URL 就能免费拿到订阅(早期版本缺此检查,是真漏洞)。
+    _, provider = _get_payment_provider()
+    if not provider.is_mock_mode():
+        return jsonify({"error": "mock_disabled_in_real_mode"}), 400
+
     # Create subscription (mock simulates immediate success)
     ok, msg, sub = user_system.create_subscription(user["user_id"], plan)
     if not ok:
@@ -241,9 +247,9 @@ def status(user):
     days_remaining = None
     if sub.get("expires_at"):
         try:
-            from datetime import datetime
+            from datetime import datetime, timezone
             expires = datetime.strptime(sub["expires_at"][:19], "%Y-%m-%d %H:%M:%S")
-            delta = expires - datetime.utcnow()
+            delta = expires - datetime.now(timezone.utc).replace(tzinfo=None)
             days_remaining = max(0, delta.days)
         except (ValueError, TypeError):
             pass

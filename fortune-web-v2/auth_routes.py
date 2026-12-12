@@ -15,7 +15,7 @@ import user_system
 auth_bp = Blueprint("auth", __name__)
 
 # Reset URL base (frontend)
-RESET_URL_BASE = os.environ.get("TAIXUAN_RESET_URL_BASE", "http://116.62.69.83/reset")
+RESET_URL_BASE = os.environ.get("TAIXUAN_RESET_URL_BASE", "http://127.0.0.1:5000/reset")
 
 
 def send_reset_email(to_email: str, reset_url: str) -> bool:

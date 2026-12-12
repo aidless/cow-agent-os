@@ -80,6 +80,11 @@ def _clear_attempts():
 
 user_system, app_module, db_path = _setup()
 
+def setup_function(function):
+    # conftest 在每个测试前已恢复全局值;这里重新指向本文件的新临时库
+    global user_system, app_module, db_path
+    user_system, app_module, db_path = _setup()
+
 
 def test_password_strength_rules():
     """Password validation rules (3 of 4 classes)."""
@@ -117,7 +122,7 @@ def test_register_with_weak_password_rejected():
     client = app_module.app.test_client()
     r = client.post("/api/v2/auth/register", json={
         "email": "weak@test.com",
-        "password": "goodpass1",  # only lower+digit (2 classes)
+        "password": "ujllnqxo9",  # only lower+digit (2 classes)
     })
     assert r.status_code == 400, r.get_json()
     body = r.get_json()

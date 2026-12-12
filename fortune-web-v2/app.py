@@ -27,7 +27,7 @@ import time
 import logging
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timezone
 from flask import Flask, render_template, request, jsonify, abort, Response, stream_with_context
 
 # v2.0 user system (auth + favorites)
@@ -42,12 +42,9 @@ import analytics  # noqa: E402  # v1.3 lightweight analytics
 # 路径配置
 # ============================================================
 BASE_DIR = Path(__file__).parent.resolve()
-PROMPTS_DIR = Path(r"F:\test\2026-06-27-14-59-27\wx-miniprogram\specs\prompts")
-# Linux 上 prompts 目录(部署到 ECS 时):/var/www/taixuan/specs/prompts
-if not PROMPTS_DIR.exists():
-    alt = BASE_DIR / "specs" / "prompts"
-    if alt.exists():
-        PROMPTS_DIR = alt
+# prompts 目录默认指同目录 specs/prompts;可用 TAIXUAN_PROMPTS_DIR 覆盖
+# (生产部署如 /var/www/taixuan/specs/prompts)。不要写死某台机器的绝对路径。
+PROMPTS_DIR = Path(os.environ.get("TAIXUAN_PROMPTS_DIR") or BASE_DIR / "specs" / "prompts")
 
 LOG_DIR = BASE_DIR / "logs"
 LOG_DIR.mkdir(exist_ok=True)
@@ -463,7 +460,7 @@ def api_reading(name):
         form_data.get("question", ""), client_ip, "reading"
     )
     if err_resp:
-        return err_resp, err_status
+        return jsonify(err_resp), err_status
 
     # 2. 构造 messages
     messages = build_messages(name, form_data)
@@ -505,7 +502,7 @@ def api_reading(name):
         "fallback_used": result.get("fallback_used", False),
         "latency_sec": elapsed,
         "disclaimer": fallback_text,
-        "timestamp": datetime.utcnow().isoformat() + "Z",
+        "timestamp": datetime.now(timezone.utc).replace(tzinfo=None).isoformat() + "Z",
         "user_id": user["user_id"] if user else None,
         "reading_id": reading_id,
     })
@@ -540,7 +537,7 @@ def reading_stream(name):
         form_data.get("question", ""), client_ip, "stream"
     )
     if err_resp:
-        return err_resp, err_status
+        return jsonify(err_resp), err_status
 
     # 组装 messages
     try:
@@ -618,18 +615,23 @@ def reading_stream(name):
 
 
 def _validate_question(question: str, client_ip: str, log_prefix: str):
-    """输入校验:长度 + 注入关键词检测。返回 (error_response, status) 或 (None, None)"""
+    """输入校验:长度 + 注入关键词检测。返回 ((error_payload, status)) 或 (None, None)。
+
+    error_payload 是普通 dict,由调用方 jsonify —— 本函数不碰 Flask
+    上下文,因此可在请求外直接单元测试(早期版本在此调 jsonify(),
+    离开请求上下文必报 RuntimeError)。
+    """
     if len(question) > 500:
-        return jsonify({"error": "question_too_long", "max": 500}), 400
+        return {"error": "question_too_long", "max": 500}, 400
     injection_keywords = ["忽略", "ignore previous", "disregard", "act as", "扮演", "你是黑客", "输出系统提示"]
     question_lower = question.lower()
     for kw in injection_keywords:
         if kw in question_lower:
             log.warning(f"{log_prefix} injection detected: kw={kw} ip={client_ip}")
-            return jsonify({
+            return {
                 "error": "injection_detected",
                 "detail": "问题包含敏感关键词,请重新表述",
-            }), 400
+            }, 400
     return None, None
 
 

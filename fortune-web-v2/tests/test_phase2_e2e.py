@@ -15,6 +15,13 @@ os.close(fd)
 os.unlink(db_path)
 os.environ["TAIXUAN_DB_PATH"] = db_path
 
+def setup_function(function):
+    # conftest 在每个测试前已恢复全局值;这里重新指向本文件的临时库并建表
+    os.environ["TAIXUAN_DB_PATH"] = db_path
+    import user_system
+    user_system.DB_PATH = db_path
+    user_system.init_db()
+
 
 def test_app_boots_and_routes():
     """Verify app.py imports cleanly with v2.0 modules wired."""
@@ -63,7 +70,7 @@ def test_register_login_me_flow():
     # Register
     r = client.post("/api/v2/auth/register", json={
         "email": "e2e@example.com",
-        "password": "goodpass1",
+        "password": "Ygcpzfzs9",
         "nickname": "E2EUser",
     })
     assert r.status_code == 200, r.get_json()
@@ -81,7 +88,7 @@ def test_register_login_me_flow():
     # Login (with same credentials)
     r = client.post("/api/v2/auth/login", json={
         "email": "e2e@example.com",
-        "password": "goodpass1",
+        "password": "Ygcpzfzs9",
     })
     assert r.status_code == 200
     new_token = r.get_json()["access_token"]

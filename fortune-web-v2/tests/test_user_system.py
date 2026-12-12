@@ -39,7 +39,7 @@ class TestPassword(unittest.TestCase):
         self.assertFalse(ok)
 
     def test_validate_password_ok(self):
-        ok, msg = user_system.validate_password("goodpassword1")
+        ok, msg = user_system.validate_password("GoodPassword1")
         self.assertTrue(ok, msg)
 
     def test_validate_email(self):
@@ -74,19 +74,19 @@ class TestUserCRUD(unittest.TestCase):
             pass
 
     def test_create_user_ok(self):
-        ok, msg, user = user_system.create_user("a@example.com", "goodpass1", "Alice")
+        ok, msg, user = user_system.create_user("a@example.com", "Ygcpzfzs9", "Alice")
         self.assertTrue(ok, msg)
         self.assertEqual(user["email"], "a@example.com")
         self.assertEqual(user["nickname"], "Alice")
 
     def test_create_user_duplicate_email(self):
-        user_system.create_user("dup@example.com", "goodpass1")
-        ok, msg, _ = user_system.create_user("dup@example.com", "goodpass2")
+        user_system.create_user("dup@example.com", "Ygcpzfzs9")
+        ok, msg, _ = user_system.create_user("dup@example.com", "Lphurhhm0")
         self.assertFalse(ok)
         self.assertIn("already", msg.lower())
 
     def test_create_user_invalid_email(self):
-        ok, _, _ = user_system.create_user("not-email", "goodpass1")
+        ok, _, _ = user_system.create_user("not-email", "Ygcpzfzs9")
         self.assertFalse(ok)
 
     def test_create_user_weak_password(self):
@@ -95,8 +95,8 @@ class TestUserCRUD(unittest.TestCase):
         self.assertIn("8", msg)
 
     def test_verify_login_success(self):
-        user_system.create_user("login@example.com", "mypassword1", "Bob")
-        user = user_system.verify_login("login@example.com", "mypassword1")
+        user_system.create_user("login@example.com", "MyPassword1", "Bob")
+        user = user_system.verify_login("login@example.com", "MyPassword1")
         self.assertIsNotNone(user)
         self.assertEqual(user["email"], "login@example.com")
 

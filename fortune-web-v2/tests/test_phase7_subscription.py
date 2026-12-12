@@ -71,6 +71,11 @@ def _setup():
 
 user_system, app_module, stripe_mock, db_path = _setup()
 
+def setup_function(function):
+    # conftest 在每个测试前已恢复全局值;这里重新指向本文件的新临时库
+    global user_system, app_module, stripe_mock, db_path
+    user_system, app_module, stripe_mock, db_path = _setup()
+
 
 def test_list_plans_public():
     """GET /api/v2/subscribe/plans is public (no auth needed)."""
@@ -137,9 +142,8 @@ def test_free_plan_immediate_downgrade():
                     headers={"Authorization": f"Bearer {token}"})
     assert r.status_code == 200
     # Confirm mock payment
-    mock_url = r.get_json()["url"]
-    session_id = mock_url.split("session_id=")[1].split("&")[0]
-    r = client.get(f"/api/v2/subscribe/mock_confirm?session_id={session_id}&plan=monthly",
+    out_trade_no = r.get_json()["out_trade_no"]
+    r = client.get(f"/api/v2/subscribe/mock_confirm?out_trade_no={out_trade_no}&plan=monthly",
                    headers={"Authorization": f"Bearer {token}"})
     assert r.status_code == 200
 
@@ -173,11 +177,10 @@ def test_full_subscription_flow():
     # 2. Checkout yearly
     r = client.post("/api/v2/subscribe/checkout", json={"plan": "yearly"},
                     headers={"Authorization": f"Bearer {token}"})
-    mock_url = r.get_json()["url"]
-    session_id = mock_url.split("session_id=")[1].split("&")[0]
+    out_trade_no = r.get_json()["out_trade_no"]
 
     # 3. Mock confirm
-    r = client.get(f"/api/v2/subscribe/mock_confirm?session_id={session_id}&plan=yearly",
+    r = client.get(f"/api/v2/subscribe/mock_confirm?out_trade_no={out_trade_no}&plan=yearly",
                    headers={"Authorization": f"Bearer {token}"})
     assert r.status_code == 200
     sub = r.get_json()["subscription"]
@@ -216,24 +219,26 @@ def test_cancel_without_active_sub():
 
 
 def test_mock_confirm_in_real_mode():
-    """mock_confirm endpoint rejects in real Stripe mode."""
-    # Reimport stripe_mock with fake key
-    stripe_mock.STRIPE_API_KEY = "sk_test_fake"
-    stripe_mock.USE_REAL_STRIPE = True
+    """mock_confirm endpoint rejects in real payment mode."""
+    # Phase 8 起默认支付方是支付宝;把它的模式开关翻为真实模式,
+    # _get_payment_provider()/is_mock_mode() 读模块全局,翻动立即生效。
+    import alipay_mock
+    alipay_mock.USE_REAL_ALIPAY = True
 
     client = app_module.app.test_client()
     r = client.post("/api/v2/auth/register", json={"email": "real@x.com", "password": "GoodPass1"})
     token = r.get_json()["access_token"]
 
-    r = client.get("/api/v2/subscribe/mock_confirm?session_id=xxx&plan=monthly",
-                   headers={"Authorization": f"Bearer {token}"})
+    r = client.get(
+        "/api/v2/subscribe/mock_confirm?out_trade_no=xxx&plan=monthly",
+        headers={"Authorization": f"Bearer {token}"},
+    )
     assert r.status_code == 400
     assert "mock_disabled" in r.get_json()["error"]
 
     # Reset
-    stripe_mock.STRIPE_API_KEY = ""
-    stripe_mock.USE_REAL_STRIPE = False
-    print("PASS: mock_confirm disabled in real Stripe mode")
+    alipay_mock.USE_REAL_ALIPAY = False
+    print("PASS: mock_confirm disabled in real payment mode")
 
 
 if __name__ == "__main__":

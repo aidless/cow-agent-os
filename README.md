@@ -1,6 +1,6 @@
 # cow-agent-os
 
-> **English TL;DR**: An agent-workspace "OS" layer (identity, rules, shared memory, multi-agent flow) anchored by one real Flask application. Only 2 of 10 test files are green; the other 8 stay red with their root causes documented in CI. Nine committed 2026-07-11 benchmark JSONs can be re-read offline, but they are single-day observations, not cross-configuration conclusions.
+> **English TL;DR**: An agent-workspace "OS" layer (identity, rules, shared memory, multi-agent flow) anchored by one real Flask application. The full test suite (10 files, 103 tests) passes in a single pytest run -- 96 passed, 7 skipped (live-Ollama tests), 0 failed as of 2026-12-12 -- and CI runs the whole suite. Nine committed 2026-07-11 benchmark JSONs can be re-read offline, but they are single-day observations, not cross-configuration conclusions.
 
 [![CI](https://github.com/aidless/cow-agent-os/actions/workflows/ci.yml/badge.svg)](https://github.com/aidless/cow-agent-os/actions/workflows/ci.yml)
 
@@ -12,7 +12,7 @@ and the rules that govern how agents work here. **Most of the file count is vend
 find which parts are the workspace and which are third-party material that came with it.
 
 > **Vendored content.** This repository contains a large amount of third-party
-> material under `tools/` and `knowledge/`. Those trees are third-party and are not
+> material under `knowledge/`. That tree is third-party and is not
 > the project's own intent; only `fortune-web-v2/`, `entries/`, `scheduler/`,
 > `skills/`, `installed/`, and the root `*.md` files are the workspace itself.
 
@@ -34,36 +34,42 @@ agent 工作区的治理与运行规范**——「谁是泰、泰能做什么、
 
 ## 结果如何
 
-- **测试基线（诚实）**：10 个测试文件中 **2 个绿**（`test_phase5_lockout.py` 6 passed /
-  `test_phase6_reset_flow.py` 8 passed），**8 个红**（原因已在 CI 注释逐条列出：`app.py` 的
-  `_validate_question()` 在 application context 外调 `jsonify()`、`llm_backends.py` 的
-  `OllamaQwenBackend`/`OllamaQwen3Backend` 改名未传播、共享 SQLite 状态互相干扰等）。
-  CI 只跑绿的两个（各自独立进程，避免共享 `readings.db` 干扰），其余**如实报告不隐藏**。
+- **测试基线**：2026-12-12 起全套 10 个测试文件在单进程一次跑绿——
+  `python -m pytest -q tests/`（fortune-web-v2/ 下）结果 **96 passed、7 skipped、0 failed**。
+  7 个 skipped 是需要本地 Ollama 服务的活测（`test_llm_backends.py`），无服务时自动跳过。
+  此前长期红的根因已逐条修掉并写在 `.github/workflows/ci.yml` 头注：输入校验在请求外调
+  `jsonify()`、登录锁定表未建进 `init_db()`、旧测试密码不合规新规、支付默认方切换后
+  测试与 `mock_confirm` 接口脱节（含一处真实漏洞）。CI 现在跑全套，红即失败。
 - **基准结果**：`benchmarks/` 9 组报告显示 qwen3:4b 综合分从 0.0（401 认证失败）到 0.619 不等，
   DeepSeek 在部分维度胜出——但这是 2026-07-11 的单日实测，**不是跨配置结论**。
 
 ## 边界声明（证明什么 / 不证明什么）
 
-**Fail-closed 声明**：测试与基准**默认 fail-closed**——8 个当前红的测试文件**不被隐藏、不被当环境问题**，而是在 `.github/workflows/ci.yml` 注释逐条列出真实根因（如 `app.py` 的 `_validate_question()` 在 application context 外调 `jsonify()`、`llm_backends.py` 后端改名未传播、共享 SQLite 状态互相干扰）。CI 只跑绿的两个（各自独立进程避免共享 `readings.db` 干扰），其余**如实报告**。基准的「DeepSeek 胜」不写成稳定结论——明确标注为 2026-07-11 单日实测。缺陷不被掩盖、单日结论不被拔高，是本文档的 fail-closed 立场。
+**Fail-closed 声明**：测试默认 fail-closed——CI 跑全套测试，任一失败即 CI 失败，不再有
+"只跑绿文件 + advisory 播报红文件"的旧做法（那套做法在 2026-12-12 已随缺陷修复退役，
+修复清单见 `.github/workflows/ci.yml` 头注）。唯一例外是 7 个需要真实 Ollama 服务的活测：
+无服务时在收集层 skip 并写明原因，不是静默通过。基准的「DeepSeek 胜」不写成稳定结论——
+明确标注为 2026-07-11 单日实测（所用模型已过时，未重跑）。
 
-**证明（可复算）**：① `fortune-web-v2/tests/test_phase5_lockout.py` 与
-`test_phase6_reset_flow.py` 各自独立进程下全绿；② `benchmarks/` 的 9 组对比文件与
+**证明（可复算）**：① `cd fortune-web-v2 && python -m pytest -q tests/` 单进程全量跑
+2026-12-12 实测 96 passed / 7 skipped / 0 failed；② 服务可真实启动：
+`python app.py` 后 `/healthz` 与首页、命理页均 200；③ `benchmarks/` 的 9 组对比文件与
 `benchmark_llm.py` 的写入逻辑一致（`datetime.now().strftime('%Y%m%d_%H%M%S')` 命名）。
-**不证明**：① 应用整体测试通过——8/10 文件当前红，是**仓库内真实缺陷**，非环境问题
-（CI 注释逐条给了根因）；② 基准的「DeepSeek 胜」不是**稳定结论**——2026-07-11 单日、
-单模型、有限 prompt 集；③ 工作区规则（AGENT/RULE/MEMORY/WORKFLOW）**未做机器验证**，
+**不证明**：① 需要本地 Ollama 的 7 个活测在无服务环境被 skip，真实后端链路以 CI 外
+环境为准；② 基准的「DeepSeek 胜」不是**稳定结论**——2026-07-11 单日、单模型、有限 prompt 集，
+且所用模型版本已过时；③ 工作区规则（AGENT/RULE/MEMORY/WORKFLOW）**未做机器验证**，
 是文档性规范而非可证明的形式语义。
 
 ## 复算（Reproduction）
 
 ```bash
 cd cow-agent-os
-# 1) 跑绿的两个测试（各自独立进程，避免共享 readings.db 干扰）
+# 1) 跑全套测试（单进程，tests/conftest.py 保证文件间不互相干扰）
 cd fortune-web-v2
-python -m pytest tests/test_phase5_lockout.py -q      # 6 passed
-python -m pytest tests/test_phase6_reset_flow.py -q   # 8 passed
+python -m pytest -q tests/      # 96 passed, 7 skipped, 0 failed (2026-12-12 实测)
 
-# 2) 看 CI 如何如实报告 8 个红文件（含根因）
+# 2) 看 CI 头注:历史红测试的根因与修复清单
+
 sed -n '1,50p' .github/workflows/ci.yml               # 注释即证据
 
 # 3) 重算基准：读一份 json 的汇总（不重跑，避免耗 token）
@@ -86,7 +92,7 @@ cd fortune-web-v2 && python benchmark_llm.py --runs 2
 | `fortune-web-v2/` | the workspace's own application (Flask) — the only part CI tests |
 | `memory/` | dated memory notes (`YYYY-MM-DD.md`) |
 | `entries/`, `scheduler/`, `skills/`, `installed/` | workspace data and skills |
-| `tools/`, `knowledge/` | vendored third-party trees — left untouched by CI |
+| `knowledge/` | reference/knowledge trees — left untouched by CI |
 
 Benchmark runs (nine dated pairs, 2026-07-11) are kept in
 `benchmarks/`; the date-stamped filenames are separate runs.
@@ -95,7 +101,7 @@ directory when it runs.
 
 ## License
 
-MIT for the workspace. Vendored material under `tools/` and `knowledge/` keeps its own
+MIT for the workspace. Vendored material under `knowledge/` keeps its own
 license.
 
 ## U1 results table (recomputed 2026-11-11)
@@ -124,22 +130,22 @@ print(len(fs),'benchmark files'); [print(os.path.basename(p), json.load(open(p))
 # 9 benchmark files  (full per-file values are in the table above)
 ```
 
-Known-failure inventory (unchanged by this pass — the test suite itself is not
-modified here):
+Test-suite status (recomputed 2026-12-12, replaces the previous known-failure inventory):
 
 | Item | Count | Source |
 |---|---|---|
 | Test files under `fortune-web-v2/tests/` | 10 | live `glob test_*.py` |
-| Green test files | 2 | `test_phase5_lockout.py`, `test_phase6_reset_flow.py` (see Reproduction above) |
-| Red test files | 8 | root causes listed in `.github/workflows/ci.yml` comments |
-| Test files named in CI comments (includes the 2 green ones) | 10 | `.github/workflows/ci.yml` |
+| Passed (single-process full run) | 96 | `python -m pytest -q tests/` |
+| Skipped (live-Ollama tests, no local server) | 7 | `test_llm_backends.py` |
+| Failed | 0 | same run |
 
 The benchmark numbers are a single-day (2026-07-11) measurement, not a stable
 ranking: several runs have no DeepSeek summary at all, and qwen3:4b composites
 range from 0.0 to 0.619.
 
-**NOT YET MEASURED in this pass**: the 8 red test files were not repaired and no fresh
-benchmark run was made, so the 0.0 → 0.619 qwen3:4b spread remains a single-day
-(2026-07-11) observation rather than a stable ranking.
+**NOT YET RE-MEASURED**: the benchmarks were not re-run in the 2026-12-12 pass
+(they need live LLM endpoints/keys, and the July model versions are stale),
+so the 0.0 → 0.619 qwen3:4b spread remains a single-day (2026-07-11)
+observation rather than a stable ranking.
 
 <!-- figure: pending real measurement -->

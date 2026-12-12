@@ -2,3 +2,5 @@
 *.pem
 *.key
 credentials/
+*.db
+logs/

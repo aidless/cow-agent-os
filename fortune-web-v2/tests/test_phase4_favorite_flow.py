@@ -62,6 +62,11 @@ def _setup_unified_db():
 # Setup once at module load
 user_system, app_module, db_path = _setup_unified_db()
 
+def setup_function(function):
+    # conftest 在每个测试前已恢复全局值;这里重新指向本文件的新临时库
+    global user_system, app_module, db_path
+    user_system, app_module, db_path = _setup_unified_db()
+
 
 def test_save_reading_returns_id():
     """save_reading returns int lastrowid on success."""
@@ -79,7 +84,7 @@ def test_favorite_button_flow():
     client = app_module.app.test_client()
 
     r = client.post("/api/v2/auth/register", json={
-        "email": "fav@test.com", "password": "goodpass1",
+        "email": "fav@test.com", "password": "Ygcpzfzs9",
     })
     assert r.status_code == 200
     token = r.get_json()["access_token"]
@@ -131,7 +136,7 @@ def test_favorite_without_token_rejected():
 def test_favorite_duplicate_rejected():
     """Same reading can't be favorited twice by same user."""
     client = app_module.app.test_client()
-    r = client.post("/api/v2/auth/register", json={"email": "dup@test.com", "password": "goodpass1"})
+    r = client.post("/api/v2/auth/register", json={"email": "dup@test.com", "password": "Ygcpzfzs9"})
     token = r.get_json()["access_token"]
 
     reading_id = app_module.save_reading(
@@ -152,7 +157,7 @@ def test_favorite_duplicate_rejected():
 def test_list_favorites_includes_reading_meta():
     """GET /favorites returns reading metadata (JOIN readings in same DB)."""
     client = app_module.app.test_client()
-    r = client.post("/api/v2/auth/register", json={"email": "meta@test.com", "password": "goodpass1"})
+    r = client.post("/api/v2/auth/register", json={"email": "meta@test.com", "password": "Ygcpzfzs9"})
     token = r.get_json()["access_token"]
 
     # Save a reading then favorite (now both in same DB)
@@ -180,7 +185,7 @@ def test_list_favorites_includes_reading_meta():
 def test_remove_favorite_flow():
     """DELETE /favorites/<id> removes favorite."""
     client = app_module.app.test_client()
-    r = client.post("/api/v2/auth/register", json={"email": "del@test.com", "password": "goodpass1"})
+    r = client.post("/api/v2/auth/register", json={"email": "del@test.com", "password": "Ygcpzfzs9"})
     token = r.get_json()["access_token"]
 
     reading_id = app_module.save_reading(

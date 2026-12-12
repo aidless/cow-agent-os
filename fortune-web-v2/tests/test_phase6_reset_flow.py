@@ -67,6 +67,11 @@ def _setup():
 
 user_system, app_module, db_path = _setup()
 
+def setup_function(function):
+    # conftest 在每个测试前已恢复全局值;这里重新指向本文件的新临时库
+    global user_system, app_module, db_path
+    user_system, app_module, db_path = _setup()
+
 
 def test_request_reset_for_existing_user():
     """Forgot for existing user returns reset_url (dev mode)."""

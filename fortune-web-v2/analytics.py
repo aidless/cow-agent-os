@@ -15,7 +15,7 @@ import json
 import os
 import sqlite3
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 # Daily salt (rotated) for IP hashing
 _SALT_FILE = os.path.join(os.path.dirname(__file__), "logs", ".analytics_salt")
@@ -24,7 +24,7 @@ _IP_HASH_CACHE = {}  # ip -> hash, regenerated daily
 
 def _get_salt() -> str:
     """Get or rotate daily salt for IP hashing."""
-    today = datetime.utcnow().strftime("%Y-%m-%d")
+    today = datetime.now(timezone.utc).replace(tzinfo=None).strftime("%Y-%m-%d")
     try:
         if os.path.exists(_SALT_FILE):
             with open(_SALT_FILE, "r") as f:
@@ -113,7 +113,7 @@ def track_event(name: str, ip: str | None = None, user_id: int | None = None,
 
 def aggregate_dashboard(days: int = 7) -> dict:
     """Compute summary stats for last N days."""
-    since = (datetime.utcnow() - timedelta(days=days)).strftime("%Y-%m-%d %H:%M:%S")
+    since = (datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=days)).strftime("%Y-%m-%d %H:%M:%S")
     conn = sqlite3.connect(_get_db_path())
     try:
         # Total PV / UV
@@ -124,7 +124,7 @@ def aggregate_dashboard(days: int = 7) -> dict:
         pv, uv = pv_row["pv"], pv_row["uv"]
 
         # Unique visitors today
-        today_start = datetime.utcnow().strftime("%Y-%m-%d 00:00:00")
+        today_start = datetime.now(timezone.utc).replace(tzinfo=None).strftime("%Y-%m-%d 00:00:00")
         today_uv = conn.execute(
             "SELECT COUNT(DISTINCT ip_hash) FROM visits WHERE ts >= ?",
             (today_start,),

@@ -73,7 +73,7 @@ class TestRegister(_BaseRouteTest):
     def test_register_ok(self):
         resp = self.client.post("/api/v2/auth/register", json={
             "email": "alice@example.com",
-            "password": "goodpass1",
+            "password": "Ygcpzfzs9",
             "nickname": "Alice",
         })
         self.assertEqual(resp.status_code, 200, resp.get_json())
@@ -93,18 +93,18 @@ class TestRegister(_BaseRouteTest):
     def test_register_invalid_email(self):
         resp = self.client.post("/api/v2/auth/register", json={
             "email": "not-email",
-            "password": "goodpass1",
+            "password": "Ygcpzfzs9",
         })
         self.assertEqual(resp.status_code, 400)
 
     def test_register_duplicate(self):
         self.client.post("/api/v2/auth/register", json={
             "email": "dup@example.com",
-            "password": "goodpass1",
+            "password": "Ygcpzfzs9",
         })
         resp = self.client.post("/api/v2/auth/register", json={
             "email": "dup@example.com",
-            "password": "goodpass2",
+            "password": "Lphurhhm0",
         })
         self.assertEqual(resp.status_code, 400)
         self.assertIn("already", resp.get_json()["error"].lower())
@@ -116,14 +116,14 @@ class TestLogin(_BaseRouteTest):
         # Pre-register a user
         self.client.post("/api/v2/auth/register", json={
             "email": "login@example.com",
-            "password": "mypassword1",
+            "password": "MyPassword1",
             "nickname": "LoginUser",
         })
 
     def test_login_ok(self):
         resp = self.client.post("/api/v2/auth/login", json={
             "email": "login@example.com",
-            "password": "mypassword1",
+            "password": "MyPassword1",
         })
         self.assertEqual(resp.status_code, 200, resp.get_json())
         self.assertIn("access_token", resp.get_json())
@@ -147,7 +147,7 @@ class TestMe(_BaseRouteTest):
     def _register_and_get_token(self):
         resp = self.client.post("/api/v2/auth/register", json={
             "email": "me@example.com",
-            "password": "mypassword1",
+            "password": "MyPassword1",
             "nickname": "MeUser",
         })
         return resp.get_json()["access_token"]
@@ -177,7 +177,7 @@ class TestFavorites(_BaseRouteTest):
     def _register_and_get_token(self):
         resp = self.client.post("/api/v2/auth/register", json={
             "email": "fav@example.com",
-            "password": "mypassword1",
+            "password": "MyPassword1",
         })
         return resp.get_json()["access_token"]
 
@@ -237,7 +237,7 @@ class TestLogout(_BaseRouteTest):
         # Register
         reg = self.client.post("/api/v2/auth/register", json={
             "email": "logout@example.com",
-            "password": "mypassword1",
+            "password": "MyPassword1",
         })
         token = reg.get_json()["access_token"]
         # Logout

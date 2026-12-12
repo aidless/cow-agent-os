@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
 """test_app.py · app.py 关键函数单元测试"""
+import os
 import sys
 import unittest
 
-# 把项目根加到 path
-sys.path.insert(0, r'C:\Users\Administrator\cow\fortune-web-v2')
+# 把项目根加到 path(相对本文件,不写死某台机器的绝对路径)
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 class TestValidation(unittest.TestCase):

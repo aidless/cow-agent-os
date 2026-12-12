@@ -58,6 +58,23 @@ _conn.executescript("""
 _conn.commit()
 _conn.close()
 
+def setup_function(function):
+    # conftest 在每个测试前已恢复全局值;这里重新指向本文件的临时库
+    os.environ["TAIXUAN_DB_PATH"] = db_path
+    user_system.DB_PATH = db_path
+    user_system.init_db()
+    app_module.get_db = patched_get_db
+    _c = patched_get_db()
+    _c.executescript('''CREATE TABLE IF NOT EXISTS readings (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, liupai TEXT NOT NULL, client_ip TEXT,
+        question TEXT, form_json TEXT, response_text TEXT, reasoning_text TEXT,
+        backend TEXT, latency_sec REAL DEFAULT 0, chunk_count INTEGER DEFAULT 0,
+        status TEXT DEFAULT 'ok', user_id INTEGER,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
+        CREATE INDEX IF NOT EXISTS idx_readings_user ON readings(user_id);''')
+    _c.commit()
+    _c.close()
+
 
 def test_save_reading_with_user_id():
     """save_reading writes user_id when provided."""
@@ -110,14 +127,14 @@ def test_history_logged_in_sees_only_own():
 
     # Register two users
     r1 = client.post("/api/v2/auth/register", json={
-        "email": "alice@test.com", "password": "goodpass1",
+        "email": "alice@test.com", "password": "Ygcpzfzs9",
     })
     assert r1.status_code == 200
     token_alice = r1.get_json()["access_token"]
     user_alice = r1.get_json()["user_id"]
 
     r2 = client.post("/api/v2/auth/register", json={
-        "email": "bob@test.com", "password": "goodpass2",
+        "email": "bob@test.com", "password": "Lphurhhm0",
     })
     assert r2.status_code == 200
     token_bob = r2.get_json()["access_token"]
@@ -166,7 +183,7 @@ def test_history_scope_all_for_debugging():
     """?scope=all returns everything (admin/debug)."""
     client = app_module.app.test_client()
     # Logged in user requesting scope=all
-    r = client.post("/api/v2/auth/register", json={"email": "debug@test.com", "password": "goodpass1"})
+    r = client.post("/api/v2/auth/register", json={"email": "debug@test.com", "password": "Ygcpzfzs9"})
     token = r.get_json()["access_token"]
 
     resp = client.get("/api/v2/history?scope=all&limit=50", headers={"Authorization": f"Bearer {token}"})
@@ -196,7 +213,7 @@ def test_get_optional_user_no_header():
 def test_get_optional_user_with_valid_token():
     """get_optional_user returns user when valid token provided."""
     client = app_module.app.test_client()
-    r = client.post("/api/v2/auth/register", json={"email": "optuser@test.com", "password": "goodpass1"})
+    r = client.post("/api/v2/auth/register", json={"email": "optuser@test.com", "password": "Ygcpzfzs9"})
     token = r.get_json()["access_token"]
     user_id = r.get_json()["user_id"]
 

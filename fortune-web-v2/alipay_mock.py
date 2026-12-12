@@ -58,7 +58,7 @@ APP_ID = os.environ.get("TAIXUAN_ALIPAY_APP_ID", "")
 APP_PRIVATE_KEY = _load_private_key()
 ALIPAY_PUBLIC_KEY = os.environ.get("TAIXUAN_ALIPAY_ALIPAY_PUBLIC_KEY", "")
 GATEWAY = os.environ.get("TAIXUAN_ALIPAY_GATEWAY", "https://openapi.alipay.com/gateway.do")
-PUBLIC_BASE_URL = os.environ.get("TAIXUAN_PUBLIC_BASE_URL", "http://116.62.69.83")
+PUBLIC_BASE_URL = os.environ.get("TAIXUAN_PUBLIC_BASE_URL", "http://127.0.0.1:5000")
 
 # Toggle: real mode if all 3 critical env vars are set
 USE_REAL_ALIPAY = bool(APP_ID and APP_PRIVATE_KEY and ALIPAY_PUBLIC_KEY)

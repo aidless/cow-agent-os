@@ -19,7 +19,7 @@ STRIPE_API_KEY = os.environ.get("TAIXUAN_STRIPE_API_KEY", "")
 USE_REAL_STRIPE = STRIPE_API_KEY.startswith("sk_")
 
 # Base URL for redirect (after Stripe checkout success/cancel)
-PUBLIC_BASE_URL = os.environ.get("TAIXUAN_PUBLIC_BASE_URL", "http://116.62.69.83")
+PUBLIC_BASE_URL = os.environ.get("TAIXUAN_PUBLIC_BASE_URL", "http://127.0.0.1:5000")
 
 
 def is_mock_mode() -> bool:
