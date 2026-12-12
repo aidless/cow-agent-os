@@ -53,6 +53,13 @@ def hash_ip(ip: str) -> str:
     return hashlib.sha256(f"{salt}:{ip}".encode()).hexdigest()[:16]
 
 
+def _connect():
+    """带 Row 工厂的连接:aggregate_dashboard 按列名取行,缺工厂会 TypeError。"""
+    conn = sqlite3.connect(_get_db_path())
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
 def _get_db_path() -> str:
     """Same DB as user_system (data.db or TAIXUAN_DB_PATH)."""
     return os.environ.get("TAIXUAN_DB_PATH", "data.db")
@@ -63,7 +70,7 @@ def init_analytics() -> None:
     schema_path = os.path.join(os.path.dirname(__file__), "analytics_schema.sql")
     if not os.path.exists(schema_path):
         return
-    conn = sqlite3.connect(_get_db_path())
+    conn = _connect()
     try:
         with open(schema_path, "r", encoding="utf-8") as f:
             conn.executescript(f.read())
@@ -76,7 +83,7 @@ def log_visit(path: str, method: str, status: int, ip: str, user_agent: str,
               user_id: int | None = None, referrer: str | None = None) -> None:
     """Log a single HTTP request. Best-effort, never raises."""
     try:
-        conn = sqlite3.connect(_get_db_path())
+        conn = _connect()
         try:
             conn.execute(
                 "INSERT INTO visits (ip_hash, path, method, status, user_agent, user_id, referrer) "
@@ -96,7 +103,7 @@ def track_event(name: str, ip: str | None = None, user_id: int | None = None,
                 liupai: str | None = None, payload: dict | None = None) -> None:
     """Log an explicit conversion event. Best-effort."""
     try:
-        conn = sqlite3.connect(_get_db_path())
+        conn = _connect()
         try:
             conn.execute(
                 "INSERT INTO events (name, ip_hash, user_id, liupai, payload) "
@@ -114,7 +121,7 @@ def track_event(name: str, ip: str | None = None, user_id: int | None = None,
 def aggregate_dashboard(days: int = 7) -> dict:
     """Compute summary stats for last N days."""
     since = (datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=days)).strftime("%Y-%m-%d %H:%M:%S")
-    conn = sqlite3.connect(_get_db_path())
+    conn = _connect()
     try:
         # Total PV / UV
         pv_row = conn.execute(

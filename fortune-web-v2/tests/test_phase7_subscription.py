@@ -241,6 +241,49 @@ def test_mock_confirm_in_real_mode():
     print("PASS: mock_confirm disabled in real payment mode")
 
 
+
+def test_webhook_activates_subscription_by_order_lookup():
+    """真实模式 webhook:按 out_trade_no 查订单开户;查不到单号直接拒。
+
+    回归背景:早期靠通知 subject 猜套餐、靠 passback 猜用户,现已改查订单表。
+    """
+    import alipay_mock
+
+    client = app_module.app.test_client()
+    r = client.post("/api/v2/auth/register", json={"email": "webhook-order1" + chr(64) + "example.com", "password": "GoodPass1"})
+    assert r.status_code == 200, r.get_json()
+    token = r.get_json()["access_token"]
+
+    # mock 模式下 checkout 落单(订单记录与支付模式无关)
+    r = client.post("/api/v2/subscribe/checkout", json={"plan": "monthly"},
+                    headers={"Authorization": f"Bearer {token}"})
+    assert r.status_code == 200
+    out_trade_no = r.get_json()["out_trade_no"]
+
+    # 切到真实模式并接管验签(无真实密钥时验签逻辑改由本测试桩)
+    orig_verify = alipay_mock.verify_webhook_signature
+    alipay_mock.verify_webhook_signature = lambda data: True
+    alipay_mock.USE_REAL_ALIPAY = True
+    try:
+        r = client.post("/api/v2/subscribe/webhook",
+                        data={"out_trade_no": "otn-does-not-exist", "trade_status": "TRADE_SUCCESS"})
+        assert r.status_code == 400
+        assert b"unknown_order" in r.data
+
+        r = client.post("/api/v2/subscribe/webhook",
+                        data={"out_trade_no": out_trade_no, "trade_status": "TRADE_SUCCESS"})
+        assert r.status_code == 200, r.data
+        assert r.get_data(as_text=True) == "success"
+
+        r = client.get("/api/v2/subscribe/status", headers={"Authorization": f"Bearer {token}"})
+        assert r.get_json()["is_premium"] is True
+        assert r.get_json()["plan"] == "monthly"
+    finally:
+        alipay_mock.verify_webhook_signature = orig_verify
+        alipay_mock.USE_REAL_ALIPAY = False
+    print("PASS: webhook activates subscription by order lookup")
+
+
 if __name__ == "__main__":
     test_list_plans_public()
     test_checkout_requires_auth()

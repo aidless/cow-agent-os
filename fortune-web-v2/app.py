@@ -132,30 +132,62 @@ import sqlite3
 from collections import defaultdict
 
 # 限流:每 IP 每分钟 N 次,超过返回 429
-# 内存字典实现(单进程够用,gunicorn 多 worker 时用 redis)
+# 计数落数据库(rate_events 表):多 worker 进程共享同一计数,
+# 不再是"每进程各算各的"导致上限翻倍(旧内存字典实现)。
 RATE_LIMIT = int(os.environ.get("RATE_LIMIT_PER_MIN", "10"))  # 默认每分钟 10 次
 RATE_WINDOW = 60  # 秒
-_rate_lock = threading.Lock()
-_rate_buckets = defaultdict(list)  # ip -> [timestamp1, timestamp2, ...]
+_rate_lock = threading.Lock()  # 进程内串行化读-判-写;跨进程靠同表计数近似
+
+
+def _ensure_rate_events_table(conn) -> None:
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS rate_events ("
+        "client_ip TEXT NOT NULL, ts REAL NOT NULL)"
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_rate_events_ip_ts "
+        "ON rate_events(client_ip, ts)"
+    )
+    conn.commit()
 
 
 def check_rate_limit(ip: str) -> bool:
-    """检查 IP 是否超限。超限返回 False"""
+    """检查 IP 是否超限。超限返回 False(滑动窗口,计数落 DB)"""
+    now = time_module.time()
+    cutoff = now - RATE_WINDOW
     with _rate_lock:
-        now = time_module.time()
-        # 清理窗口外的记录
-        _rate_buckets[ip] = [t for t in _rate_buckets[ip] if now - t < RATE_WINDOW]
-        if len(_rate_buckets[ip]) >= RATE_LIMIT:
-            return False
-        _rate_buckets[ip].append(now)
-        return True
+        conn = get_db()
+        try:
+            _ensure_rate_events_table(conn)
+            conn.execute(
+                "DELETE FROM rate_events WHERE client_ip = ? AND ts < ?",
+                (ip, cutoff),
+            )
+            row = conn.execute(
+                "SELECT COUNT(*) AS c FROM rate_events "
+                "WHERE client_ip = ? AND ts >= ?",
+                (ip, cutoff),
+            ).fetchone()
+            if row["c"] >= RATE_LIMIT:
+                conn.commit()
+                return False
+            conn.execute(
+                "INSERT INTO rate_events (client_ip, ts) VALUES (?, ?)", (ip, now)
+            )
+            conn.commit()
+            return True
+        finally:
+            conn.close()
 
 
 # ============================================================
 # 历史记录(SQLite 轻量级存储,不引入 SQLAlchemy)
 # ============================================================
 
-DB_PATH = LOG_DIR / "readings.db"
+# 与 user_system 共用同一个 TAIXUAN_DB_PATH(见 user_system.DB_PATH);
+# 未设时同目录 data.db。早期版本这里写死 logs/readings.db 与用户库分家,
+# 已统一迁移(旧 readings.db 数据需一次性合并,见 README)。
+DB_PATH = Path(os.environ.get("TAIXUAN_DB_PATH") or BASE_DIR / "data.db")
 _db_lock = threading.Lock()
 
 
@@ -184,13 +216,27 @@ def init_db():
                     latency_sec REAL,
                     chunk_count INTEGER,
                     status TEXT,
+                    user_id INTEGER,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 );
-                CREATE INDEX IF NOT EXISTS idx_readings_created_at
-                    ON readings(created_at);
-                CREATE INDEX IF NOT EXISTS idx_readings_liupai
-                    ON readings(liupai);
             """)
+            # 索引单独建:旧表缺某列时只警告,不让整个启动崩掉
+            for _ddl in (
+                "CREATE INDEX IF NOT EXISTS idx_readings_created_at ON readings(created_at)",
+                "CREATE INDEX IF NOT EXISTS idx_readings_liupai ON readings(liupai)",
+            ):
+                try:
+                    conn.execute(_ddl)
+                except sqlite3.OperationalError as e:
+                    log.warning(f"readings index skipped ({_ddl[:50]}...): {e}")
+            # 旧库补列:早期 readings 表没有 user_id(v20_schema 的 ALTER 时机不可靠,
+            # 首次启动时表还不存在)。这里按实际列清单补,重复跑无害。
+            cols = {r["name"] for r in conn.execute("PRAGMA table_info(readings)")}
+            if "user_id" not in cols:
+                conn.execute("ALTER TABLE readings ADD COLUMN user_id INTEGER")
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_readings_user ON readings(user_id)"
+            )
             conn.commit()
             log.info(f"SQLite DB initialized at {DB_PATH}")
         finally:
@@ -860,7 +906,14 @@ def api_version():
 def api_analytics_dashboard():
     """v1.3 lightweight analytics dashboard.
     Returns PV/UV/funnel/event counts for last N days (default 7).
+    Requires a logged-in administrator (this endpoint was previously
+    unauthenticated: anyone could read site traffic stats).
     """
+    user = get_optional_user()
+    if not user:
+        return jsonify({"error": "unauthorized"}), 401
+    if not user_system.is_admin_user(user):
+        return jsonify({"error": "forbidden_admin_only"}), 403
     try:
         days = int(request.args.get("days", 7))
         days = max(1, min(days, 90))  # clamp [1, 90]

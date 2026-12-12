@@ -74,3 +74,15 @@ CREATE TABLE IF NOT EXISTS password_resets (
 );
 CREATE INDEX IF NOT EXISTS idx_password_resets_token ON password_resets(token_hash);
 CREATE INDEX IF NOT EXISTS idx_password_resets_user ON password_resets(user_id);
+
+-- 8. payment_orders (webhook 按 out_trade_no 查订单,不再靠通知字段猜)
+CREATE TABLE IF NOT EXISTS payment_orders (
+    out_trade_no TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    plan TEXT NOT NULL,
+    provider TEXT,
+    status TEXT DEFAULT 'created',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    paid_at TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_payment_orders_user ON payment_orders(user_id);

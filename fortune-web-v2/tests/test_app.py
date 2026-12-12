@@ -127,5 +127,57 @@ class TestLengthScore(unittest.TestCase):
         self.assertEqual(_length_score(999, ""), 1.0)
 
 
+
+class TestDbUnify(unittest.TestCase):
+    """readings 表必须带 user_id:新建库直接带列,旧库自动补列(回归测试)。
+
+    背景:app.init_db 的 CREATE TABLE 早期没有 user_id 列,v20_schema 的
+    ALTER 又常赶不上建表时机,导致 save_reading 插入失败被吞。
+    """
+
+    def _temp_get_db(self):
+        import sqlite3
+        import tempfile
+        fd, path = tempfile.mkstemp(suffix=".db", prefix="taixuan_dbunify_")
+        os.close(fd)
+
+        def _get():
+            conn = sqlite3.connect(path)
+            conn.row_factory = sqlite3.Row
+            return conn
+        return _get
+
+    def test_fresh_db_has_user_id_column(self):
+        import app as app_module
+        orig = app_module.get_db
+        app_module.get_db = self._temp_get_db()
+        try:
+            app_module.init_db()
+            conn = app_module.get_db()
+            cols = {r["name"] for r in conn.execute("PRAGMA table_info(readings)")}
+            conn.close()
+            self.assertIn("user_id", cols)
+        finally:
+            app_module.get_db = orig
+
+    def test_legacy_db_without_user_id_gets_column(self):
+        import app as app_module
+        get_db = self._temp_get_db()
+        conn = get_db()
+        conn.execute("CREATE TABLE readings (id INTEGER PRIMARY KEY AUTOINCREMENT, liupai TEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)")
+        conn.commit()
+        conn.close()
+        orig = app_module.get_db
+        app_module.get_db = get_db
+        try:
+            app_module.init_db()
+            conn = app_module.get_db()
+            cols = {r["name"] for r in conn.execute("PRAGMA table_info(readings)")}
+            conn.close()
+            self.assertIn("user_id", cols)
+        finally:
+            app_module.get_db = orig
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

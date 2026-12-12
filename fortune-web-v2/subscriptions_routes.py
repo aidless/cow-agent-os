@@ -81,6 +81,10 @@ def checkout(user):
             user_id=user["user_id"],
             user_email=user["email"],
         )
+        # 记录订单:webhook 回调只认 out_trade_no 查表,不再猜套餐/用户
+        _otn = session.get("out_trade_no") or session.get("session_id")
+        if _otn:
+            user_system.create_payment_order(_otn, user["user_id"], plan, provider_name)
         return jsonify({
             "ok": True,
             "provider": provider_name,
@@ -111,8 +115,17 @@ def mock_confirm(user):
     if not provider.is_mock_mode():
         return jsonify({"error": "mock_disabled_in_real_mode"}), 400
 
+    # 有订单记录时,以订单为准(URL 参数的 plan 不可信,谁都能改)
+    order = user_system.get_payment_order(out_trade_no) if out_trade_no else None
+    if order:
+        if order["user_id"] != user["user_id"]:
+            return jsonify({"error": "order_user_mismatch"}), 403
+        plan = order["plan"]
+
     # Create subscription (mock simulates immediate success)
     ok, msg, sub = user_system.create_subscription(user["user_id"], plan)
+    if ok and order:
+        user_system.mark_payment_order_paid(out_trade_no)
     if not ok:
         return jsonify({"error": msg}), 400
 
@@ -148,48 +161,18 @@ def alipay_webhook():
         return "signature_failed", 400
 
     out_trade_no = post_data.get("out_trade_no", "")
-    # Plan and user_id should be in custom params; Alipay passes them via passback_params
-    # For simplicity, we encode them in out_trade_no format: "PLAN_USERID_RANDOM"
-    # OR use the trade subject to extract plan; here we use subject lookup.
+    # 按订单号查表开户:套餐和用户以 checkout 时落的订单为准。
+    # (早期版本靠通知 subject 猜套餐、靠 passback_params 猜用户,
+    # 字段缺失就拒单或开错户,已删除。)
+    order = user_system.get_payment_order(out_trade_no) if out_trade_no else None
+    if not order:
+        return "unknown_order", 400
 
-    # We saved plan in the order_string's `subject` field (e.g. "taixuan monthly").
-    # A simpler approach: read from out_trade_no prefix.
-    # For now, assume out_trade_no encodes user_id + plan.
-    # TODO: store trade_no -> (user_id, plan) mapping when checkout is created.
-
-    # As a robust fallback, parse subject if present
-    subject = post_data.get("subject", "")
-    plan = None
-    if "monthly" in subject:
-        plan = "monthly"
-    elif "yearly" in subject:
-        plan = "yearly"
-
-    if not plan:
-        return "unknown_plan", 400
-
-    # Try to extract user_id from passback_params (Alipay supports this)
-    passback_params = post_data.get("passback_params", "")
-    user_id = None
-    if passback_params:
-        try:
-            # passback_params is URL-encoded query string
-            from urllib.parse import parse_qs
-            params = parse_qs(passback_params)
-            if "user_id" in params:
-                user_id = int(params["user_id"][0])
-        except Exception:
-            pass
-
-    if not user_id:
-        # Fallback: out_trade_no format "PLAN_USERID_RANDOM" (set in checkout if needed)
-        # Or rely on DB lookup from out_trade_no
-        return "missing_user_id", 400
-
-    ok, msg, sub = user_system.create_subscription(user_id, plan)
+    ok, msg, sub = user_system.create_subscription(order["user_id"], order["plan"])
     if not ok:
         return f"create_sub_failed: {msg}", 400
 
+    user_system.mark_payment_order_paid(out_trade_no)
     return "success", 200
 
 

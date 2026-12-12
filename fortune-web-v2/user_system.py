@@ -19,12 +19,38 @@ from pathlib import Path
 from datetime import datetime, timedelta, timezone
 
 # ===== Config =====
-JWT_SECRET = os.environ.get("TAIXUAN_JWT_SECRET", "CHANGE-ME-IN-PROD-via-env")
+_PLACEHOLDER_JWT_SECRET = "CHANGE-ME-IN-PROD-via-env"  # 旧默认值,曾写死在公开仓库里
+
+
+def _load_jwt_secret(raw):
+    """解析令牌签名密钥,拒绝用公开的占位默认值跑服务。
+
+    - 显式设成占位值:直接报错(说明部署忘了改密钥,继续跑等于全站登录可伪造);
+    - 已设置环境变量:用它;
+    - 未设置:生成进程级临时密钥并大声警告(重启后旧令牌全部失效,
+      只适合本地开发;生产必须设 TAIXUAN_JWT_SECRET 或 TAIXUAN_STRIPE_API_KEY 同级密钥)。
+    """
+    if raw == _PLACEHOLDER_JWT_SECRET:
+        raise RuntimeError(
+            "TAIXUAN_JWT_SECRET is set to the public placeholder value from the "
+            "source tree. Set a private random secret via environment variable."
+        )
+    if raw:
+        return raw
+    import logging
+    logging.getLogger(__name__).warning(
+        "TAIXUAN_JWT_SECRET is not set: using an ephemeral per-process secret. "
+        "Tokens will not survive a restart. Set TAIXUAN_JWT_SECRET in production."
+    )
+    return secrets.token_urlsafe(48)
+
+
+JWT_SECRET = _load_jwt_secret(os.environ.get("TAIXUAN_JWT_SECRET"))
 JWT_TTL_SEC = 14 * 24 * 3600  # 14 days
-DB_PATH = os.environ.get("TAIXUAN_DB_PATH", "/var/www/taixuan/data.db")
-# Local dev path fallback (without ECS env)
-if not Path(DB_PATH).parent.exists():
-    DB_PATH = "data.db"
+# 单一数据库文件:TAIXUAN_DB_PATH 环境变量统一控制(用户表与解读记录同库,
+# 收藏对解读的引用才有外键意义)。未设时用本文件同目录的 data.db,
+# 不再写死某台服务器路径,也不再因父目录不存在而静默换到当前目录。
+DB_PATH = os.environ.get("TAIXUAN_DB_PATH") or str(Path(__file__).parent / "data.db")
 
 BCRYPT_AVAILABLE = False
 try:
@@ -95,6 +121,17 @@ def init_db(db_path: str = None) -> None:
         );
         CREATE INDEX IF NOT EXISTS idx_login_attempts_ip_time ON login_attempts(client_ip, attempted_at);
         CREATE INDEX IF NOT EXISTS idx_login_attempts_email_time ON login_attempts(email, attempted_at);
+
+        CREATE TABLE IF NOT EXISTS payment_orders (
+            out_trade_no TEXT PRIMARY KEY,
+            user_id INTEGER NOT NULL,
+            plan TEXT NOT NULL,
+            provider TEXT,
+            status TEXT DEFAULT 'created',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            paid_at TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_payment_orders_user ON payment_orders(user_id);
 
         CREATE TABLE IF NOT EXISTS password_resets (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -731,6 +768,90 @@ def clear_login_attempts(client_ip: str) -> None:
         conn.commit()
     finally:
         conn.close()
+
+
+def _ensure_payment_orders_table(conn) -> None:
+    """Create payment_orders if missing (DBs predating this table)."""
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS payment_orders ("
+        "out_trade_no TEXT PRIMARY KEY, "
+        "user_id INTEGER NOT NULL, "
+        "plan TEXT NOT NULL, "
+        "provider TEXT, "
+        "status TEXT DEFAULT 'created', "
+        "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, "
+        "paid_at TIMESTAMP)"
+    )
+    conn.commit()
+
+
+def create_payment_order(out_trade_no: str, user_id: int, plan: str, provider: str = None) -> bool:
+    """Record a checkout order so the payment webhook can look it up by
+    out_trade_no instead of guessing user/plan from notification fields.
+    Returns False if the order number already exists (first write wins).
+    """
+    if not out_trade_no:
+        return False
+    conn = get_conn()
+    try:
+        _ensure_payment_orders_table(conn)
+        cur = conn.execute(
+            "INSERT OR IGNORE INTO payment_orders (out_trade_no, user_id, plan, provider) "
+            "VALUES (?, ?, ?, ?)",
+            (out_trade_no, user_id, plan, provider),
+        )
+        conn.commit()
+        return cur.rowcount == 1
+    finally:
+        conn.close()
+
+
+def get_payment_order(out_trade_no: str):
+    """Return the order dict for out_trade_no, or None."""
+    if not out_trade_no:
+        return None
+    conn = get_conn()
+    try:
+        _ensure_payment_orders_table(conn)
+        row = conn.execute(
+            "SELECT out_trade_no, user_id, plan, provider, status, created_at, paid_at "
+            "FROM payment_orders WHERE out_trade_no = ?",
+            (out_trade_no,),
+        ).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def mark_payment_order_paid(out_trade_no: str) -> None:
+    """Mark an order paid (idempotent)."""
+    if not out_trade_no:
+        return
+    conn = get_conn()
+    try:
+        _ensure_payment_orders_table(conn)
+        now = datetime.now(timezone.utc).replace(tzinfo=None).strftime("%Y-%m-%d %H:%M:%S")
+        conn.execute(
+            "UPDATE payment_orders SET status = 'paid', paid_at = ? "
+            "WHERE out_trade_no = ? AND status != 'paid'",
+            (now, out_trade_no),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def is_admin_user(user) -> bool:
+    """管理员判定:DB role='admin',或邮箱在 TAIXUAN_ADMIN_EMAILS 环境名单里。
+
+    环境名单每次调用时读取,改配置不用改代码;适合单人站点先把自己加为管理员。
+    """
+    if not user:
+        return False
+    if user.get("role") == "admin":
+        return True
+    admins = {e.strip().lower() for e in os.environ.get("TAIXUAN_ADMIN_EMAILS", "").split(",") if e.strip()}
+    return bool(user.get("email")) and user["email"].lower() in admins
 
 
 # ===== Auth decorator =====

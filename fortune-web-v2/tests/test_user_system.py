@@ -213,5 +213,72 @@ class TestFavorites(unittest.TestCase):
         self.assertEqual(len(favs), 0)
 
 
+
+class TestJwtSecretLoading(unittest.TestCase):
+    """JWT 密钥必须 fail-closed:公开占位值拒绝启动,未设置用临时密钥。"""
+
+    def test_placeholder_secret_rejected(self):
+        with self.assertRaises(RuntimeError):
+            user_system._load_jwt_secret("CHANGE-ME-IN-PROD-via-env")
+
+    def test_explicit_secret_kept(self):
+        self.assertEqual(user_system._load_jwt_secret("s3cret-from-env"), "s3cret-from-env")
+
+    def test_unset_secret_gets_ephemeral(self):
+        a = user_system._load_jwt_secret("")
+        b = user_system._load_jwt_secret(None)
+        self.assertGreaterEqual(len(a), 32)
+        self.assertNotEqual(a, b)  # 每次进程级随机,不是写死的默认值
+
+    def test_is_admin_user(self):
+        self.assertTrue(user_system.is_admin_user({"role": "admin", "email": "x@example.com"}))
+        self.assertFalse(user_system.is_admin_user({"role": "user", "email": "x@example.com"}))
+        self.assertFalse(user_system.is_admin_user(None))
+        import os
+        old = os.environ.get("TAIXUAN_ADMIN_EMAILS")
+        os.environ["TAIXUAN_ADMIN_EMAILS"] = "boss@example.com"
+        try:
+            self.assertTrue(user_system.is_admin_user({"role": "user", "email": "Boss@example.com"}))
+        finally:
+            if old is None:
+                os.environ.pop("TAIXUAN_ADMIN_EMAILS", None)
+            else:
+                os.environ["TAIXUAN_ADMIN_EMAILS"] = old
+
+
+
+class TestPaymentOrders(unittest.TestCase):
+    """payment_orders 是 webhook 开户的唯一依据:先落单,才能开户。"""
+
+    def setUp(self):
+        user_system.DB_PATH = _make_fresh_db()
+        user_system.init_db()
+
+    def test_create_and_get_order(self):
+        self.assertTrue(user_system.create_payment_order("otn-1", 42, "monthly", "alipay"))
+        order = user_system.get_payment_order("otn-1")
+        self.assertEqual(order["user_id"], 42)
+        self.assertEqual(order["plan"], "monthly")
+        self.assertEqual(order["status"], "created")
+
+    def test_duplicate_order_first_write_wins(self):
+        self.assertTrue(user_system.create_payment_order("otn-2", 42, "monthly"))
+        self.assertFalse(user_system.create_payment_order("otn-2", 99, "yearly"))
+        order = user_system.get_payment_order("otn-2")
+        self.assertEqual(order["user_id"], 42)
+        self.assertEqual(order["plan"], "monthly")
+
+    def test_unknown_order(self):
+        self.assertIsNone(user_system.get_payment_order("otn-missing"))
+        self.assertIsNone(user_system.get_payment_order(""))
+
+    def test_mark_paid(self):
+        user_system.create_payment_order("otn-3", 7, "yearly")
+        user_system.mark_payment_order_paid("otn-3")
+        order = user_system.get_payment_order("otn-3")
+        self.assertEqual(order["status"], "paid")
+        self.assertIsNotNone(order["paid_at"])
+
+
 if __name__ == "__main__":
     unittest.main()
