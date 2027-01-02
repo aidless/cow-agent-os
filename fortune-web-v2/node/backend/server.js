@@ -58,6 +58,12 @@ app.use('/api/auth', rateLimit({
 }));
 
 app.use(express.json());
+// Express 5 leaves the body undefined for requests the parser skips.
+// Keep the Express 4 empty-object contract for the existing API validators.
+app.use('/api', (req, res, next) => {
+  if (req.body === undefined) req.body = {};
+  next();
+});
 
 // ── 安全响应头 ──
 app.use((req, res, next) => {
