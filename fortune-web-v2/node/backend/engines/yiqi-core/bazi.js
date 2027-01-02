@@ -253,8 +253,10 @@ function runBaziTests() {
             expected: {
                 year: '庚辰',
                 month: '戊寅',
-                day: '乙卯',
-                hour: '壬午',
+                // 2000 年为闰年，3 月 1 日正午与上面的 1 月 1 日正午恰好相隔 60 天。
+                // 同一干支日、同一时辰。核对 https://calendar.8s8s.net/ganzhichaxun.php?d=1&m=3&y=2000
+                day: '戊午',
+                hour: '戊午',
                 isYangYear: true, // 庚为阳年
                 shouldShunPai: false // 阳年女命逆排
             }
