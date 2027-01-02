@@ -17,7 +17,7 @@ updates:
   - package-ecosystem: "npm"
     directory: "/fortune-web-v2/node"
     schedule:
-      interval: "monthly"
+      interval: "weekly"
     open-pull-requests-limit: 5
     groups:
       node-deps:
@@ -27,8 +27,11 @@ updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "monthly"
+      interval: "weekly"
     open-pull-requests-limit: 5
     groups:
+      codeql-suite:
+        applies-to: version-updates
+        patterns: ["github/codeql-action", "github/codeql-action/*"]
       actions-all:
         patterns: ["*"]
