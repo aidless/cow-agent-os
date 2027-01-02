@@ -1,34 +1,58 @@
+# Stagger monthly version checks in UTC. Security updates keep their separate queue.
 version: 2
 updates:
   # Python 依赖在 fortune-web-v2/requirements.txt(根 requirements.txt 只是指针)。
-  # minor/patch 合并成一个 PR(2026-12 曾攒出 23 个重复升级 PR);大版本仍单独开。
+  # minor/patch 合并成一个 PR(2026-12 曾攒出 23 个重复升级 PR);大版本另行分组。
   - package-ecosystem: "pip"
     directory: "/"
     schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
+      interval: "cron"
+      cronjob: "14 4 11 * *"
+    open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
     groups:
       python-minor-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+      pip-major:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["major"]
+      pip-remaining:
+        applies-to: version-updates
+        patterns: ["*"]
 
   # Node 生产运行时依赖(fortune-web-v2/node/package.json):
   # 上线服务的依赖,升级并入一个 PR 后先在 CI 跑引擎测试再合。
   - package-ecosystem: "npm"
     directory: "/fortune-web-v2/node"
     schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
+      interval: "cron"
+      cronjob: "14 5 22 * *"
+    open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
     groups:
       node-deps:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+      npm-major:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["major"]
+      npm-remaining:
+        applies-to: version-updates
+        patterns: ["*"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
+      interval: "cron"
+      cronjob: "14 1 5 * *"
+    open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
     groups:
       codeql-suite:
         applies-to: version-updates
