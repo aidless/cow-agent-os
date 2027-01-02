@@ -78,3 +78,8 @@ test("历史记录未登录被 401 拒", { skip: !depsReady() && "better-sqlite3
   const r = await fetch(`${BASE}/api/v2/readings`);
   assert.equal(r.status, 401);
 });
+
+test("解读接口缺少请求体时返回场景校验错误", { skip: !depsReady() && "better-sqlite3 unavailable (run npm ci)" }, async () => {
+  const res = await fetch(`${BASE}/api/v2/reading`, { method: "POST" });
+  assert.equal((await res.json()).code, 4220);
+});
